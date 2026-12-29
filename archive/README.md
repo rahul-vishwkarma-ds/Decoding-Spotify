@@ -1,0 +1,37 @@
+# Archive
+
+The original analysis of the course project (February 2026), as it was handed in. Nothing here is needed to use the
+project; the regression tests compare the package with it.
+
+| File | What it is |
+|---|---|
+| `Report___CS_2___Spotify__1_.pdf` | The project report by Rahul Vishwkarma |
+| `README_original.md` | The first README of the repository |
+| `EDA_viz.ipynb` | Copied playlists, missing values, standardized features; songs shared between genres; PCA plot |
+| `drfit_analysis.ipynb` | The results of the report: drift from the start songs, regression per genre, Breusch-Pagan test |
+| `analysis.ipynb` | An earlier version of it, with all 89 accounts (before the copies were removed). It reads `played_out_imputed.csv`, which was never in the repository |
+| `played_out_cleaned.csv` | The cleaned data, written by `EDA_viz.ipynb`; the package gives the same table |
+| `combine_reg.png` | Figure with the regression lines of all genres |
+
+The raw data is in [`data/raw/`](../data/raw/README.md). The notebooks look for the CSV files in their own folder and have
+Windows paths.
+
+## What is wrong or missing in the report
+
+1. **PCA was not used for the drift.** The report calls the six components the foundation of the drift analysis (sections
+   6.2 and 7), but the notebook computes the drift from the ten features.
+2. **"21.02 % of all recommended songs appear in playlists originating from multiple genres" is wrong.** It is 66 of 681
+   songs, 9.7 %. The 21.02 % is the mean of the five shares per genre.
+3. **The p-value for Electronic & Beat-Based is 0.0045**, not 0.0020 (section 6.4). 0.0020 is the standard error of the slope.
+   Figure 6 has the right value.
+4. **Key and mode are not compared as the formula says.** Equation 9 is for one-hot encoded values (14 bits); the notebook
+   compares the two values directly.
+5. **The regression uses positions 2 to 51**, not 2 to 49.
+6. **Gender and age were varied in the experiment, but never tested.**
+7. **The data quality is described too well.** The order of the songs is not guaranteed, the start songs were added
+   afterwards, and two of the ten start songs have no audio features.
+8. **Genre and start songs cannot be separated.** Every genre has only one pair of start songs.
+
+The report names everynoise.com as the source of the 15 main genres and 5,680 subgenres. The
+[slides](../docs/research-presentation-1.html) name another source and list everynoise.com as the alternative that was not
+used.

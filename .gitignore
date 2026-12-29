@@ -1,12 +1,24 @@
-/.DS_Store
-/.cache
-spotifyenv
-my data/
+# Logins and private files of the data collection: never commit them
 client_credentials.txt
+.cache
+/api_connection.*
 spotipy_test.ipynb
-chosic_test.csv
-api_connection.py
-api_connection.ipynb
-# spotipy_test.ipynb
-spotipy_test.ipynb
-Song selection.xlsx
+spotifyenv/
+my data/
+
+# Virtual environments
+.venv*/
+
+# Python, notebooks and tools
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+*.egg-info/
+build/
+.pytest_cache/
+.ruff_cache/
+
+# IDE and system files
+.idea/
+.vscode/
+.DS_Store

@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spotify-drift"
+version = "0.1.0"
+description = "How the first two songs of a playlist shape what Spotify recommends next"
+authors = [{ name = "Rahul Vishwkarma" }, { name = "Anirudh Parameswaran" }, { name = "Harsh Yadav" }]
+requires-python = ">=3.12"
+dependencies = [
+    "numpy",
+    "pandas>=3.1",     # reads back exactly the numbers it saved
+    "scipy",
+    "scikit-learn",
+    "statsmodels",
+    "matplotlib",
+    "pyyaml",
+]
+
+[project.optional-dependencies]
+dev = ["ipykernel", "nbclient", "nbformat", "pytest", "ruff"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+src = ["src"]
+extend-exclude = ["notebooks", "archive"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]   # pycodestyle, pyflakes, import order, bugbear, pyupgrade
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/evaluate.py" = ["E402"]   # matplotlib.use() before the plotting imports
