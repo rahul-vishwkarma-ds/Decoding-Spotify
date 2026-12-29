@@ -1,2 +1,3 @@
 pca_variance: 0.9
 categorical: direct
+measured_only: null
