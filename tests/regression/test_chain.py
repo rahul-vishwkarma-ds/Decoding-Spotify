@@ -22,7 +22,8 @@ def test_a_plan_gives_the_committed_metrics(name, tmp_path, capsys):
         old, new = flat(committed.metrics), flat(repeated.metrics)
         assert new.keys() == old.keys()
         for key, value in old.items():
-            assert new[key] == (value if isinstance(value, str) else pytest.approx(value, rel=1e-6, abs=1e-9)), key
+            expected = value if isinstance(value, str) else pytest.approx(value, rel=1e-6, abs=1e-9)
+            assert new[key] == expected, key
         assert list(repeated.evaluation_dir.glob("*.png"))
 
     capsys.readouterr()
