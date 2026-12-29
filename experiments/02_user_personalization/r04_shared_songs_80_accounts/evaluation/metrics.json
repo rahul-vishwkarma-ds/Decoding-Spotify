@@ -1,0 +1,56 @@
+{
+  "limit": 0.0125,
+  "pairs": 605,
+  "similarity": 0.4001124761448881,
+  "per_genre": {
+    "1": 0.4434487512813688,
+    "2": 0.399934867928091,
+    "3": 0.33575687933242665,
+    "4": 0.43894107065845994,
+    "5": 0.38820698597328324
+  },
+  "factors": {
+    "gender": {
+      "same": 0.3994742613123316,
+      "different": 0.4006961599632704,
+      "difference": -0.0012218986509387928,
+      "p": 0.6347365263473652,
+      "p_fewer": 0.36536346365363465,
+      "significant": false,
+      "pairs_same": 289,
+      "pairs_different": 316,
+      "permuted_low": -0.01564304563118967,
+      "permuted_high": 0.025128649316558737
+    },
+    "age": {
+      "same": 0.3790593441402278,
+      "different": 0.40888872321006264,
+      "difference": -0.029829379069834863,
+      "p": 0.9997000299970003,
+      "p_fewer": 0.00039996000399960006,
+      "significant": false,
+      "pairs_same": 178,
+      "pairs_different": 427,
+      "permuted_low": -0.01868581295401501,
+      "permuted_high": 0.02322727409685026
+    }
+  },
+  "recorded": {
+    "within_a_day": {
+      "pairs": 75,
+      "similarity": 0.6442930214594207,
+      "different_gender": 41,
+      "gender_difference": 0.02524970841904392,
+      "different_age": 65,
+      "age_difference": 0.027047388520158172
+    },
+    "later": {
+      "pairs": 530,
+      "similarity": 0.3655586253928316,
+      "different_gender": 275,
+      "gender_difference": -0.0010933198952188528,
+      "different_age": 362,
+      "age_difference": -0.005391215531978848
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "created": "2026-12-30T00:51:20",
+  "measure": "shared_songs",
+  "data_dir": "data/processed/80_accounts",
+  "playlists_sha256": "9ad7f0217e4f73058bd6d076ae7dffa5533cb517c3d5a6be14556daa54b100bb",
+  "rows": 605,
+  "git": "9130fe8",
+  "versions": {
+    "python": "3.12.3",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "statsmodels": "0.15.0"
+  }
+}
