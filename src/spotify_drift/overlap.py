@@ -12,7 +12,7 @@ from itertools import combinations
 
 import pandas as pd
 
-from spotify_drift.data import is_start_song
+from spotify_drift.data import is_start_song, played_at
 
 
 def genre_combinations(playlists):
@@ -43,8 +43,10 @@ def overlap_record(playlists):
 
 def shared_songs(playlists):
     """Pairs of accounts with the same start songs. similarity: songs in both playlists divided by songs in at
-    least one of them (Jaccard index), without the start songs."""
+    least one of them (Jaccard index), without the start songs. days_apart: time between the two recordings
+    (median of the times of the songs)."""
     recommended = playlists[~is_start_song(playlists)]
+    recorded = played_at(recommended).groupby(recommended["user"]).median()
     rows = []
     for genre, group in recommended.groupby("first_genre"):
         accounts = [(user, songs["gender"].iloc[0], int(songs["age"].iloc[0]), set(songs["track_id"]))
@@ -52,5 +54,6 @@ def shared_songs(playlists):
         for (user_a, gender_a, age_a, a), (user_b, gender_b, age_b, b) in combinations(accounts, 2):
             rows.append({"genre": int(genre), "user_a": user_a, "user_b": user_b, "gender_a": gender_a,
                          "gender_b": gender_b, "age_a": age_a, "age_b": age_b,
+                         "days_apart": abs(recorded[user_a] - recorded[user_b]).total_seconds() / 86400,
                          "similarity": len(a & b) / len(a | b)})
     return pd.DataFrame(rows)

@@ -26,6 +26,7 @@ from spotify_drift.plotting import (
     plot_drift_distribution,
     plot_group_drift,
     plot_permutations,
+    plot_recording_times,
     plot_trends,
 )
 from spotify_drift.trends import trend_metrics
@@ -45,7 +46,8 @@ def evaluate_run(run, test):
         figures = {"groups": plot_group_drift(measurements, metrics)}
     else:
         metrics = shared_song_metrics(measurements, cfg)
-        figures = {"permutations": plot_permutations(measurements, cfg)}
+        figures = {"permutations": plot_permutations(measurements, cfg),
+                   "recording_times": plot_recording_times(measurements)}
 
     run.evaluation_dir.mkdir(exist_ok=True)
     for name, figure in figures.items():

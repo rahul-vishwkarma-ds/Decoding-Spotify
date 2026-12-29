@@ -11,7 +11,7 @@ PLAYLISTS, INFO = clean(load_raw(), CleaningConfig.from_yaml())
 def test_the_cleaned_data_is_the_same():
     original = pd.read_csv(PROJECT_ROOT / "archive/played_out_cleaned.csv", index_col=0)
     original["genre_label"] = original.genre_label.str.removesuffix(" Traditions")
-    pd.testing.assert_frame_equal(PLAYLISTS, original, rtol=0, atol=1e-12)
+    pd.testing.assert_frame_equal(PLAYLISTS.drop(columns="played_at"), original, rtol=0, atol=1e-12)
 
 
 def test_the_numbers_of_the_report():

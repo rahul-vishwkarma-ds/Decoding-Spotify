@@ -39,7 +39,7 @@ RAW_COLUMNS = {   # raw name -> name in the project; the other columns are not u
     "first_genre": "first_genre", "user": "user", "gender": "gender", "age": "age",
     "accousticness": "acousticness", **{name: name for name in (*FEATURES[2:], *CATEGORICAL)}}
 COLUMNS = ["position", "user", "first_genre", "genre_label", "track_name", "track_id", "artist",
-           "duration_ms", "gender", "age", *FEATURES, *CATEGORICAL]
+           "duration_ms", "gender", "age", *FEATURES, *CATEGORICAL, "played_at"]
 
 
 @dataclass(frozen=True)
@@ -123,6 +123,7 @@ def clean(raw, cfg):
     playlists["artist"] = [", ".join(artist["name"] for artist in ast.literal_eval(text))
                            for text in playlists["artist"]]
     playlists["genre_label"] = playlists["first_genre"].map(GENRES)
+    playlists["played_at"] = playlists["played_at"].mask(is_start_song(playlists))   # invented times
     return playlists[COLUMNS].sort_values(["user", "position"]).reset_index(drop=True), info
 
 

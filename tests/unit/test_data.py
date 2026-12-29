@@ -48,6 +48,11 @@ def test_an_account_on_the_list_that_does_not_exist_is_an_error():
         clean(RAW, wrong)
 
 
+def test_start_songs_have_no_time():
+    """Their times in the raw file were invented when the start songs were added again."""
+    assert PLAYLISTS.played_at.isna().equals(PLAYLISTS.position < 2)
+
+
 def test_missing_values_become_the_median_of_the_genre():
     genre = PLAYLISTS[PLAYLISTS.first_genre == 2]
     kick_push = genre[genre.track_name == "Kick, Push"]

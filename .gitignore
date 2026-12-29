@@ -1,8 +1,10 @@
 # Logins and private files of the data collection: never commit them
 client_credentials.txt
 .cache
-/api_connection.*
+api_connection.*
 spotipy_test.ipynb
+chosic_test.csv
+Song selection.xlsx
 spotifyenv/
 my data/
 

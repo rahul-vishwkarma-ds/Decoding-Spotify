@@ -11,6 +11,7 @@ All figures. Each function returns the figure.
     plot_drift_distribution(drift)         # question 1: box plot per genre
     plot_group_drift(drift, metrics)       # question 2: drift per gender and age
     plot_permutations(pairs, cfg)          # question 2: shared songs per gender and age
+    plot_recording_times(pairs)            # question 2: shared songs and time between two recordings
 
 Panels that are compared have the same axes.
 """
@@ -205,5 +206,23 @@ def plot_permutations(pairs, cfg):
         axis.set_yticks([])
         axis.grid(axis="y", visible=False)
     figure.supxlabel("Similarity of playlists: same group − different groups", color=GRAY, fontsize=10)
-    figure.legend(*axes[0].get_legend_handles_labels(), loc="outside lower center", ncols=2)
+    figure.legend(*axes[0].get_legend_handles_labels(), loc="outside upper right", ncols=2)
+    return figure
+
+
+@plt.rc_context(STYLE)
+def plot_recording_times(pairs):
+    """Similarity of every pair of accounts against the time between their recordings."""
+    figure, axis = plt.subplots(figsize=(7, 3.8), layout="constrained")
+    days = pairs["days_apart"].clip(lower=0.01)
+    for same, color, label in ((False, LIGHT, "different age"), (True, BLUE, "same age")):
+        rows = (pairs["age_a"] == pairs["age_b"]) == same
+        axis.scatter(days[rows], pairs.loc[rows, "similarity"], s=20, color=color, alpha=0.8, linewidths=0,
+                     label=label)
+    axis.axvline(1, color=GRAY, lw=1, ls="--")
+    axis.set_xscale("log")
+    axis.set_xticks([0.01, 0.1, 1, 10], ["15 min or less", "2 hours", "1 day", "10 days"])
+    axis.minorticks_off()
+    axis.set(xlabel="Time between the two recordings", ylabel="Share of common songs", ylim=(0, 1))
+    figure.legend(*axis.get_legend_handles_labels(), loc="outside upper right", ncols=2)
     return figure

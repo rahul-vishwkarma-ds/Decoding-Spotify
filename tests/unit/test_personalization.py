@@ -25,7 +25,8 @@ def pair_table(gender_effect, cells=CELLS):
     rng = np.random.default_rng(0)
     return pd.DataFrame([
         {"genre": a[0], "user_a": str(a), "user_b": str(b), "gender_a": a[1], "gender_b": b[1], "age_a": a[2],
-         "age_b": b[2], "similarity": 0.1 * a[0] + gender_effect * (a[1] == b[1]) + rng.normal(0, 0.05)}
+         "age_b": b[2], "days_apart": 0.5 if a[3] == b[3] else 3,
+         "similarity": 0.1 * a[0] + gender_effect * (a[1] == b[1]) + rng.normal(0, 0.05)}
         for a, b in combinations(cells, 2) if a[0] == b[0]])
 
 
@@ -66,3 +67,16 @@ def test_labels_move_only_between_accounts_that_share_genre_and_the_other_factor
     observed, permuted = permutation_test(pair_table(0.1, cells), "gender", CONFIG)
     assert np.allclose(permuted, observed)
     assert shared_song_metrics(pair_table(0.1, cells), CONFIG)["factors"]["gender"]["p"] == 1
+
+
+def test_pairs_recorded_within_a_day_are_compared_separately():
+    pairs = pair_table(0.0)
+    near = pairs.days_apart <= 1
+    pairs.loc[near, "similarity"] += 0.3   # recorded at the same time: more similar, whatever the group
+    metrics = shared_song_metrics(pairs, CONFIG)
+    recorded = metrics["recorded"]
+    assert (recorded["within_a_day"]["pairs"], recorded["later"]["pairs"]) == (near.sum(), (~near).sum())
+    extra = recorded["within_a_day"]["similarity"] - recorded["later"]["similarity"]
+    assert extra == pytest.approx(0.3, abs=0.03)
+    assert recorded["within_a_day"]["different_age"] == (near & (pairs.age_a != pairs.age_b)).sum()
+    assert abs(recorded["later"]["age_difference"]) < 0.02

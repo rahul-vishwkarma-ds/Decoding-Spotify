@@ -21,6 +21,7 @@ from spotify_drift.trends import plain
 FACTORS = ("gender", "age")
 MEASURES = ("drift", "shared_songs")
 N_TESTS = len(FACTORS) * len(MEASURES)
+SAME_TIME = 1   # days between two recordings
 
 
 def account_means(drift):
@@ -99,14 +100,32 @@ def shared_song_metrics(pairs, cfg):
     for factor in FACTORS:
         observed, permuted = permutation_test(pairs, factor, cfg)
         same = pairs[f"{factor}_a"] == pairs[f"{factor}_b"]
-        p = (1 + np.sum(permuted >= observed - 1e-12)) / (1 + len(permuted))
+        p, p_fewer = ((1 + np.sum(sign * permuted >= sign * observed - 1e-12)) / (1 + len(permuted))
+                      for sign in (1, -1))
         low, high = np.quantile(permuted, [tail, 1 - tail])
         factors[factor] = {"same": overall + relative[same].mean(),
                            "different": overall + relative[~same].mean(),
-                           "difference": observed, "p": p, "significant": p < limit,
+                           "difference": observed, "p": p, "p_fewer": p_fewer, "significant": p < limit,
                            "pairs_same": int(same.sum()), "pairs_different": int((~same).sum()),
                            "permuted_low": low, "permuted_high": high}
     return plain({"limit": limit, "pairs": len(pairs), "similarity": overall,
                   "per_genre": {str(genre): mean for genre, mean in
                                 pairs.groupby("genre")["similarity"].mean().items()},
-                  "factors": factors})
+                  "factors": factors, "recorded": recording_times(pairs)})
+
+
+def recording_times(pairs):
+    """Not planned, added after the results were known: how similar are playlists that were recorded within a
+    day of each other, and what is left of the group differences if they are kept apart?
+
+    One participant often recorded several accounts in a row, mostly with different ages."""
+    relative = pairs["similarity"] - pairs.groupby("genre")["similarity"].transform("mean")
+    near, result = pairs["days_apart"] <= SAME_TIME, {}
+    for name, rows in (("within_a_day", near), ("later", ~near)):
+        result[name] = {"pairs": rows.sum(), "similarity": pairs["similarity"].mean() + relative[rows].mean()}
+        for factor in FACTORS:
+            same = pairs[f"{factor}_a"] == pairs[f"{factor}_b"]
+            result[name][f"different_{factor}"] = (rows & ~same).sum()
+            result[name][f"{factor}_difference"] = (relative[rows & same].mean()
+                                                    - relative[rows & ~same].mean())
+    return result
