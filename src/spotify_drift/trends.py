@@ -15,8 +15,8 @@ Two tests per genre for the slope of the drift over the position in the playlist
 """
 
 import numpy as np
-import statsmodels.api as sm
 from scipy import stats
+from statsmodels.regression.linear_model import OLS
 from statsmodels.stats.diagnostic import het_breuschpagan
 
 from spotify_drift.data import GENRES
@@ -41,8 +41,8 @@ def result(slope, p, limit):
 def position_test(means, limit):
     """Line through the means per position, and the Breusch-Pagan test for a constant variance around it."""
     line = stats.linregress(means["position"], means["mean"])
-    design = sm.add_constant(means["position"].to_numpy(float))
-    residuals = sm.OLS(means["mean"].to_numpy(), design).fit().resid
+    design = np.column_stack([np.ones(len(means)), means["position"]])
+    residuals = OLS(means["mean"].to_numpy(), design).fit().resid
     breusch_pagan, breusch_pagan_p, _, _ = het_breuschpagan(residuals, design)
     first, last = line.intercept + line.slope * means["position"].agg(["min", "max"]).to_numpy()
     return {"slope": line.slope, "se": line.stderr, "p": line.pvalue, "r2": line.rvalue**2,

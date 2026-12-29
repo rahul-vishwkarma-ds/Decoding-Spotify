@@ -1,0 +1,68 @@
+from itertools import combinations, product
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from spotify_drift.evaluation import EvaluationConfig
+from spotify_drift.personalization import N_TESTS, drift_metrics, permutation_test, shared_song_metrics
+
+CONFIG = EvaluationConfig.from_yaml(permutations=2000)
+CELLS = list(product((1, 2, 3), "FM", (20, 40, 60), range(3)))   # genre, gender, age, number
+
+
+def drift_table(gender_effect):
+    """Three accounts per condition with two songs each; M accounts get a larger drift."""
+    rng = np.random.default_rng(0)
+    return pd.DataFrame([
+        {"user": f"{genre}{gender}{age}{i}", "genre": genre, "gender": gender, "age": age,
+         "position": position, "drift": genre + gender_effect * (gender == "M") + noise}
+        for genre, gender, age, i in CELLS for noise in [rng.normal(0, 0.1)] for position in (2, 3)])
+
+
+def pair_table(gender_effect, cells=CELLS):
+    """Similarity of all pairs in a genre; pairs of the same gender are more similar."""
+    rng = np.random.default_rng(0)
+    return pd.DataFrame([
+        {"genre": a[0], "user_a": str(a), "user_b": str(b), "gender_a": a[1], "gender_b": b[1], "age_a": a[2],
+         "age_b": b[2], "similarity": 0.1 * a[0] + gender_effect * (a[1] == b[1]) + rng.normal(0, 0.05)}
+        for a, b in combinations(cells, 2) if a[0] == b[0]])
+
+
+def test_the_analysis_of_variance_finds_the_effect_and_its_size():
+    metrics = drift_metrics(drift_table(0.3), CONFIG)
+    assert (metrics["accounts"], metrics["limit"]) == (54, 0.05 / N_TESTS)
+    assert metrics["factors"]["gender"]["significant"]
+    assert not metrics["factors"]["age"]["significant"]
+    difference = metrics["differences"]["M - F"]
+    assert difference["low"] < 0.3 < difference["high"]
+    assert set(metrics["differences"]) == {"M - F", "40 - 20", "60 - 20", "60 - 40"}
+
+
+def test_differences_agree_with_the_means_of_a_balanced_table():
+    drift = drift_table(0.0)
+    means = drift.groupby("age").drift.mean()
+    differences = drift_metrics(drift, CONFIG)["differences"]
+    assert differences["60 - 40"]["difference"] == pytest.approx(means[60] - means[40])
+
+
+def test_the_permutation_test_finds_the_effect_and_only_there():
+    metrics = shared_song_metrics(pair_table(0.1), CONFIG)
+    gender, age = metrics["factors"]["gender"], metrics["factors"]["age"]
+    assert gender["difference"] == pytest.approx(0.1, abs=0.02)
+    assert gender["same"] - gender["different"] == pytest.approx(gender["difference"])
+    assert (gender["significant"], age["significant"]) == (True, False)
+    assert gender["p"] == pytest.approx(1 / 2001)   # no permutation reaches the observed difference
+
+
+def test_the_same_seed_gives_the_same_p():
+    pairs = pair_table(0.0)
+    assert shared_song_metrics(pairs, CONFIG) == shared_song_metrics(pairs, CONFIG)
+
+
+def test_labels_move_only_between_accounts_that_share_genre_and_the_other_factor():
+    # here the age of an account follows from its gender: no other arrangement of the labels is possible
+    cells = [cell for cell in CELLS if (cell[1], cell[2]) in (("F", 20), ("M", 60))]
+    observed, permuted = permutation_test(pair_table(0.1, cells), "gender", CONFIG)
+    assert np.allclose(permuted, observed)
+    assert shared_song_metrics(pair_table(0.1, cells), CONFIG)["factors"]["gender"]["p"] == 1

@@ -7,6 +7,7 @@ from spotify_drift.data import MIN_COPIED, CleaningConfig, clean, load_playlists
 
 RAW = load_raw()
 CONFIG = CleaningConfig.from_yaml()
+PLAYLISTS, _ = clean(RAW, CONFIG)
 
 
 def test_a_missing_column_is_named(tmp_path):
@@ -48,8 +49,7 @@ def test_an_account_on_the_list_that_does_not_exist_is_an_error():
 
 
 def test_missing_values_become_the_median_of_the_genre():
-    playlists, _ = clean(RAW, CONFIG)
-    genre = playlists[playlists.first_genre == 2]
+    genre = PLAYLISTS[PLAYLISTS.first_genre == 2]
     kick_push = genre[genre.track_name == "Kick, Push"]
     known = genre[~genre.track_id.isin(RAW.track_id[RAW.energy.isna()])]
     assert np.allclose(kick_push.energy, known.energy.median())
@@ -57,5 +57,4 @@ def test_missing_values_become_the_median_of_the_genre():
 
 
 def test_the_saved_playlists_are_the_cleaned_raw_data():
-    playlists, _ = clean(RAW, CONFIG)
-    pd.testing.assert_frame_equal(load_playlists(), playlists)
+    pd.testing.assert_frame_equal(load_playlists(), PLAYLISTS)
