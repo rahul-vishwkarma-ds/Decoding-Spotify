@@ -16,6 +16,7 @@ from pathlib import Path
 from spotify_drift.config import Paths, parse_key_values
 from spotify_drift.data import DATA_FILE, INFO_FILE, CleaningConfig, clean, file_hash, load_raw
 from spotify_drift.experiments import git_describe, package_versions, relative_to_project, write_json
+from spotify_drift.overlap import overlap_record
 
 
 def parse_args(argv=None):
@@ -37,6 +38,7 @@ def main():
     write_json(args.folder / INFO_FILE, {
         "raw_file": relative_to_project(raw_file), "raw_sha256": file_hash(raw_file),
         "playlists_sha256": file_hash(data_file), "cleaning": cfg.to_dict(), **info,
+        "genre_overlap": overlap_record(playlists),
         "git": git_describe(), "versions": package_versions()})
     print(f"{data_file}: {info['rows']} rows, {info['accounts']} accounts, {info['songs']} songs")
 

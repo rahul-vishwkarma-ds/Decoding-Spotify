@@ -1,0 +1,54 @@
+import pandas as pd
+import pytest
+
+from spotify_drift.data import FEATURES
+from spotify_drift.drift import DriftConfig, DriftMetric
+
+
+def playlist(user="a", **columns):
+    """Two start songs and one recommended song; everything 0 unless given."""
+    values = dict.fromkeys((*FEATURES, "key", "mode"), [0, 0, 0]) | columns
+    return pd.DataFrame({"user": user, "position": [0, 1, 2], "first_genre": 1, "gender": "F", "age": 20,
+                         **values})
+
+
+def drift(playlists, **settings):
+    cfg = DriftConfig(**{"pca_variance": None, "categorical": "direct"} | settings)
+    return DriftMetric(cfg).fit(playlists).measure(playlists)
+
+
+def test_distance_to_the_mean_of_the_start_songs():
+    row = drift(playlist(energy=[0, 2, 4], tempo=[1, 1, 5])).iloc[0]
+    assert (row.position, row.continuous, row.categorical, row.drift) == (2, 5, 0, 5)   # sqrt(3^2 + 4^2)
+
+
+@pytest.mark.parametrize(("categorical", "one", "both"), [("direct", 0.5, 1), ("one_hot", 2 / 14, 4 / 14)])
+def test_key_and_mode(categorical, one, both):
+    other_key, other_key_and_mode = playlist(key=[3, 3, 5]), playlist(key=[3, 3, 5], mode=[1, 1, 0])
+    assert drift(other_key, categorical=categorical).drift[0] == pytest.approx(one)
+    assert drift(other_key_and_mode, categorical=categorical).drift[0] == pytest.approx(both)
+
+
+def test_if_the_start_songs_differ_the_smaller_value_counts():
+    assert drift(playlist(key=[7, 1, 1])).categorical[0] == 0
+    assert drift(playlist(key=[7, 1, 7])).categorical[0] == 0.5
+
+
+def test_components_keep_the_wanted_variance():
+    songs = pd.concat([playlist(user, energy=[0, 1, i], loudness=[0, 1, i], tempo=[i % 3, 0, 1])
+                       for i, user in enumerate("abcdef")])
+    metric = DriftMetric(DriftConfig(pca_variance=0.6, categorical="direct")).fit(songs)
+    assert metric.n_components == 1   # energy and loudness are the same, two thirds of the variance
+    assert metric.explained_variance == pytest.approx(2 / 3, abs=0.05)
+
+
+def test_a_missing_start_song_is_an_error():
+    with pytest.raises(ValueError, match="start songs.*'b'"):
+        drift(pd.concat([playlist("a"), playlist("b").iloc[1:]]))
+
+
+def test_unknown_settings_are_errors():
+    with pytest.raises(ValueError, match="hamming"):
+        DriftConfig(pca_variance=None, categorical="hamming")
+    with pytest.raises(ValueError, match="pca_variance"):
+        DriftConfig(pca_variance=6, categorical="direct")

@@ -1,0 +1,6 @@
+# Drift: distance of a recommended song to the two start songs. Read by spotify_drift.drift.DriftConfig.
+# These are the settings behind the numbers of the report.
+
+pca_variance: null    # null: the ten features; 0.9: principal components with at least this share of the variance
+categorical: direct   # key and mode. direct: share of the two that differ (0, 0.5 or 1); one_hot: share of the 14 bits
+                      # that differ after one-hot encoding (0, 0.14 or 0.29), the formula in the report
