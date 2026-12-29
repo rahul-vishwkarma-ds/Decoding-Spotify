@@ -1,6 +1,6 @@
 # Restructure of Decoding Spotify: design
 
-Date: 2026-12-30. Branch: `restructure`. Status: waiting for the owner's approval.
+Date: 2026-12-30. Branch: `restructure`. Status: approved by the owner on 2026-12-30.
 
 Items marked **(my call)** were decided by Claude while writing, not by the owner.
 
