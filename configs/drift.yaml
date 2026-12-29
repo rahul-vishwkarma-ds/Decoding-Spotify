@@ -4,3 +4,5 @@
 pca_variance: null    # null: the ten features; 0.9: principal components with at least this share of the variance
 categorical: direct   # key and mode. direct: share of the two that differ (0, 0.5 or 1); one_hot: share of the 14 bits
                       # that differ after one-hot encoding (0, 0.14 or 0.29), the formula in the report
+measured_only: null   # songs without audio features have the median of their genre. null: use them like the others;
+                      # songs: leave out these recommended songs; all: leave out these start songs, too

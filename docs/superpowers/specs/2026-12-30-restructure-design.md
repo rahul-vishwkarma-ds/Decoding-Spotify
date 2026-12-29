@@ -94,6 +94,11 @@ So the main result depends on choices: no genre passes in all six rows. The READ
 For question 2 only the mean drifts by gender (3.45 and 3.45) and age (3.47, 3.46, 3.42) were looked at. No test was
 run, and shared songs were not compared between groups. The tests below were fixed before that.
 
+**Found on the way (2026-12-30):** songs without audio features have the median of their genre and therefore a small drift.
+In Electronic they are 3.7 % of the first and 9.3 % of the second half of the positions. Without them its slope is no
+longer significant, in all definitions of the drift. Checks added: `measured_only` in `configs/drift.yaml`, r05 and r06 of
+question 1, r05 of question 2. The main run stays as decided by the owner; README and reports name this next to it.
+
 ## Approaches
 
 | | What | Trade-off |

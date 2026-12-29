@@ -24,6 +24,7 @@ from spotify_drift.config import CONFIG_DIR, YamlConfig
 from spotify_drift.data import CATEGORICAL, FEATURES, START_POSITIONS, is_start_song
 
 CATEGORICAL_DISTANCES = ("direct", "one_hot")
+MEASURED_ONLY = (None, "songs", "all")
 ONE_HOT_BITS = 12 + 2   # keys and modes; a feature that differs changes two of them
 
 
@@ -35,10 +36,13 @@ class DriftConfig(YamlConfig):
 
     pca_variance: float | None
     categorical: str
+    measured_only: str | None
 
     def __post_init__(self):
         if self.categorical not in CATEGORICAL_DISTANCES:
             raise ValueError(f"unknown distance {self.categorical!r}, known: {CATEGORICAL_DISTANCES}")
+        if self.measured_only not in MEASURED_ONLY:
+            raise ValueError(f"measured_only is {self.measured_only!r}, known: {MEASURED_ONLY}")
         if self.pca_variance is not None and not 0 < self.pca_variance < 1:
             raise ValueError(f"pca_variance must be a share between 0 and 1, got {self.pca_variance}")
 
@@ -70,11 +74,18 @@ class DriftMetric:
         return self._pca.transform(self._scaler.transform(playlists[list(FEATURES)]))[:, :self.n_components]
 
     def measure(self, playlists):
-        """user, genre, gender, age, position, continuous, categorical, drift for every recommended song."""
+        """user, genre, gender, age, position, continuous, categorical, drift for every recommended song
+        (measured_only: for those with measured audio features)."""
         playlists = playlists.sort_values(["user", "position"]).reset_index(drop=True)
         start = is_start_song(playlists)
         check_start_songs(playlists, start)
-        users = playlists["user"]
+        recommended, users = ~start, playlists["user"]
+        if self.cfg.measured_only:
+            recommended &= playlists["measured"]
+        if self.cfg.measured_only == "all":
+            start &= playlists["measured"]
+            if without := sorted(set(users) - set(users[start])):
+                raise ValueError(f"accounts without a measured start song: {without}")
 
         coordinates = self.coordinates(playlists)
         columns = [f"x{i}" for i in range(coordinates.shape[1])]
@@ -92,7 +103,7 @@ class DriftMetric:
         result["continuous"] = np.linalg.norm(coordinates - center, axis=1)
         result["categorical"] = differ * bits / size
         result["drift"] = result["continuous"] + result["categorical"]
-        return result[~start].reset_index(drop=True)
+        return result[recommended].reset_index(drop=True)
 
 
 def check_start_songs(playlists, start):

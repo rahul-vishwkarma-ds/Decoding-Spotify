@@ -1,6 +1,7 @@
 # Question 2 of the slides: how do age and gender affect the recommended songs?
 # What decides: r01 and r02, two tests each (gender, age), with the limit 0.05 / 4. The tests were written and committed
-# before they were applied; only the mean drift per group was known. r03 and r04 are checks.
+# before they were applied; only the mean drift per group was known. r03 to r05 are checks;
+# r05 was added when the other results were known (see r05 of question 1).
 statement: Gender and age of the account change the recommended songs, with the same start songs.
 test: groups
 data:
@@ -11,3 +12,4 @@ runs:
   r02_shared_songs: {measure: shared_songs}
   r03_drift_80_accounts: {data: 80_accounts}
   r04_shared_songs_80_accounts: {measure: shared_songs, data: 80_accounts}
+  r05_drift_measured_songs: {drift: {measured_only: songs}}

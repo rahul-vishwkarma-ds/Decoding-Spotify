@@ -39,7 +39,8 @@ RAW_COLUMNS = {   # raw name -> name in the project; the other columns are not u
     "first_genre": "first_genre", "user": "user", "gender": "gender", "age": "age",
     "accousticness": "acousticness", **{name: name for name in (*FEATURES[2:], *CATEGORICAL)}}
 COLUMNS = ["position", "user", "first_genre", "genre_label", "track_name", "track_id", "artist",
-           "duration_ms", "gender", "age", *FEATURES, *CATEGORICAL, "played_at"]
+           "duration_ms", "gender", "age", *FEATURES, *CATEGORICAL, "played_at",
+           "measured"]
 
 
 @dataclass(frozen=True)
@@ -112,6 +113,7 @@ def clean(raw, cfg):
     playlists = remove_copies(raw, cfg).copy()
     info = describe(raw, playlists)
 
+    playlists["measured"] = playlists["energy"].notna()   # False: the audio features are filled in below
     features, categorical = list(FEATURES), list(CATEGORICAL)
     playlists[features] = StandardScaler().fit_transform(playlists[features])
     by_genre = playlists.groupby("first_genre")

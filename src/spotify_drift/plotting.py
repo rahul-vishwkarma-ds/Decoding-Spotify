@@ -8,6 +8,7 @@ All figures. Each function returns the figure.
     plot_correlations(playlists)           # correlation of the ten features
     plot_song_map(playlists)               # songs on the first two principal components, one panel per genre
     plot_trends(drift, metrics)            # question 1: drift against position, one panel per genre
+    plot_trend_rows({name: (drift, metrics)})   # the same for several runs, one row each
     plot_drift_distribution(drift)         # question 1: box plot per genre
     plot_group_drift(drift, metrics)       # question 2: drift per gender and age
     plot_permutations(pairs, cfg)          # question 2: shared songs per gender and age
@@ -128,23 +129,30 @@ def plot_song_map(playlists):
     return figure
 
 
-@plt.rc_context(STYLE)
 def plot_trends(drift, metrics):
     """Mean drift of all accounts at each position, and the fitted line. metrics: from trend_metrics. Genres
     with a significant slope are blue."""
-    means = position_means(drift)
-    genres = metrics["genres"]
-    figure, axes = plt.subplots(1, len(genres), figsize=(3 * len(genres), 3.6), sharex=True, sharey=True,
-                                squeeze=False, layout="constrained")
-    for axis, (genre, values) in zip(axes[0], genres.items(), strict=True):
-        points, test = means[means["genre"] == int(genre)], values["position_test"]
-        found = test["result"] != "no trend"
-        axis.scatter(points["position"], points["mean"], s=16, color=BLUE if found else LIGHT, linewidths=0)
-        axis.plot([points["position"].min(), points["position"].max()],
-                  [test["fitted_first"], test["fitted_last"]], color=BLUE if found else GRAY, lw=2)
-        slope = f"{test['slope']:+.4f}".replace("-", "−")
-        axis.set_title(f"{values['name']}\n{slope} per song, {p_text(test['p'])}", fontsize=10)
-    axes[0, 0].set_ylabel("Mean drift from the start songs")
+    return plot_trend_rows({"": (drift, metrics)})
+
+
+@plt.rc_context(STYLE)
+def plot_trend_rows(runs):
+    """plot_trends for several runs, {name: (drift, metrics)}, one row per run."""
+    genres = next(iter(runs.values()))[1]["genres"]
+    figure, axes = plt.subplots(len(runs), len(genres), figsize=(3 * len(genres), 0.6 + 3 * len(runs)),
+                                sharex=True, sharey=True, squeeze=False, layout="constrained")
+    for row, (name, (drift, metrics)) in enumerate(runs.items()):
+        means = position_means(drift)
+        for axis, (genre, values) in zip(axes[row], metrics["genres"].items(), strict=True):
+            points, test = means[means["genre"] == int(genre)], values["position_test"]
+            found = test["result"] != "no trend"
+            axis.scatter(points["position"], points["mean"], s=16, linewidths=0,
+                         color=BLUE if found else LIGHT)
+            axis.plot([points["position"].min(), points["position"].max()],
+                      [test["fitted_first"], test["fitted_last"]], color=BLUE if found else GRAY, lw=2)
+            slope = f"{test['slope']:+.4f} per song, {p_text(test['p'])}".replace("-", "−")
+            axis.set_title(f"{values['name']}\n{slope}" if row == 0 else slope, fontsize=10)
+        axes[row, 0].set_ylabel(f"{name}\nMean drift" if name else "Mean drift from the start songs")
     figure.supxlabel("Position in the playlist", color=GRAY, fontsize=10)
     return figure
 

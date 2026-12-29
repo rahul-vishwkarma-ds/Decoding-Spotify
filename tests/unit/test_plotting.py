@@ -6,7 +6,7 @@ import pytest
 from spotify_drift.data import load_playlists
 from spotify_drift.drift import DriftConfig, DriftMetric
 from spotify_drift.evaluation import EvaluationConfig
-from spotify_drift.plotting import p_text, plot_genre_overlap, plot_trends
+from spotify_drift.plotting import p_text, plot_genre_overlap, plot_trend_rows, plot_trends
 from spotify_drift.trends import trend_metrics
 
 PLAYLISTS = load_playlists()
@@ -29,6 +29,19 @@ def test_the_trend_panels_are_named_and_share_their_axes():
     drift = DriftMetric(DriftConfig.from_yaml()).fit(PLAYLISTS).measure(PLAYLISTS)
     axes = plot_trends(drift, trend_metrics(drift, EvaluationConfig.from_yaml())).axes
     assert axes[2].get_title(loc="left") == "Electronic & Beat-Based\n−0.0059 per song, p = 0.0045"
+    assert len({axis.get_ylim() for axis in axes}) == 1
+
+
+def test_two_runs_can_be_compared_row_by_row():
+    rows = {}
+    for name, measured_only in {"All songs": None, "Measured songs": "songs"}.items():
+        cfg = DriftConfig.from_yaml(measured_only=measured_only)
+        drift = DriftMetric(cfg).fit(PLAYLISTS).measure(PLAYLISTS)
+        rows[name] = drift, trend_metrics(drift, EvaluationConfig.from_yaml())
+    axes = plot_trend_rows(rows).axes
+    assert [axes[i].get_title(loc="left") for i in (2, 7)] == [
+        "Electronic & Beat-Based\n−0.0059 per song, p = 0.0045", "−0.0015 per song, p = 0.498"]
+    assert axes[5].get_ylabel().startswith("Measured songs")
     assert len({axis.get_ylim() for axis in axes}) == 1
 
 

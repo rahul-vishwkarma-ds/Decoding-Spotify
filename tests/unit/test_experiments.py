@@ -21,7 +21,9 @@ def test_the_runs_of_the_first_question():
         "r01_ten_features": ("79_accounts", {}),
         "r02_six_components": ("79_accounts", {"pca_variance": 0.9}),
         "r03_one_hot": ("79_accounts", {"categorical": "one_hot"}),
-        "r04_80_accounts": ("80_accounts", {})}
+        "r04_80_accounts": ("80_accounts", {}),
+        "r05_measured_songs": ("79_accounts", {"measured_only": "songs"}),
+        "r06_measured_start_songs": ("79_accounts", {"measured_only": "all"})}
 
 
 def test_the_runs_of_the_second_question():
@@ -30,7 +32,8 @@ def test_the_runs_of_the_second_question():
     assert {label: (run.data, run.measure) for label, run in plan.runs.items()} == {
         "r01_drift": ("79_accounts", "drift"), "r02_shared_songs": ("79_accounts", "shared_songs"),
         "r03_drift_80_accounts": ("80_accounts", "drift"),
-        "r04_shared_songs_80_accounts": ("80_accounts", "shared_songs")}
+        "r04_shared_songs_80_accounts": ("80_accounts", "shared_songs"),
+        "r05_drift_measured_songs": ("79_accounts", "drift")}
 
 
 def test_wrong_plans_are_errors(tmp_path):

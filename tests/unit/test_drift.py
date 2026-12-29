@@ -9,11 +9,11 @@ def playlist(user="a", **columns):
     """Two start songs and one recommended song; everything 0 unless given."""
     values = dict.fromkeys((*FEATURES, "key", "mode"), [0, 0, 0]) | columns
     return pd.DataFrame({"user": user, "position": [0, 1, 2], "first_genre": 1, "gender": "F", "age": 20,
-                         **values})
+                         "measured": True, **values})
 
 
 def drift(playlists, **settings):
-    cfg = DriftConfig(**{"pca_variance": None, "categorical": "direct"} | settings)
+    cfg = DriftConfig(**{"pca_variance": None, "categorical": "direct", "measured_only": None} | settings)
     return DriftMetric(cfg).fit(playlists).measure(playlists)
 
 
@@ -37,9 +37,22 @@ def test_if_the_start_songs_differ_the_smaller_value_counts():
 def test_components_keep_the_wanted_variance():
     songs = pd.concat([playlist(user, energy=[0, 1, i], loudness=[0, 1, i], tempo=[i % 3, 0, 1])
                        for i, user in enumerate("abcdef")])
-    metric = DriftMetric(DriftConfig(pca_variance=0.6, categorical="direct")).fit(songs)
+    metric = DriftMetric(DriftConfig(pca_variance=0.6, categorical="direct", measured_only=None)).fit(songs)
     assert metric.n_components == 1   # energy and loudness are the same, two thirds of the variance
     assert metric.explained_variance == pytest.approx(2 / 3, abs=0.05)
+
+
+def test_songs_without_measured_features_can_be_left_out():
+    songs = pd.concat([playlist("a", energy=[0, 2, 4], measured=[True, False, True]),
+                       playlist("b", energy=[0, 2, 4], measured=[True, True, False])])
+    assert drift(songs).drift.tolist() == [3, 3]
+    assert drift(songs, measured_only="songs").set_index("user").drift.to_dict() == {"a": 3}
+    assert drift(songs, measured_only="all").set_index("user").drift.to_dict() == {"a": 4}   # to 0, not to 1
+
+
+def test_a_playlist_without_a_measured_start_song_is_an_error():
+    with pytest.raises(ValueError, match="measured start song.*'b'"):
+        drift(pd.concat([playlist("a"), playlist("b", measured=[False, False, True])]), measured_only="all")
 
 
 def test_a_missing_start_song_is_an_error():
@@ -49,6 +62,8 @@ def test_a_missing_start_song_is_an_error():
 
 def test_unknown_settings_are_errors():
     with pytest.raises(ValueError, match="hamming"):
-        DriftConfig(pca_variance=None, categorical="hamming")
+        DriftConfig(pca_variance=None, categorical="hamming", measured_only=None)
     with pytest.raises(ValueError, match="pca_variance"):
-        DriftConfig(pca_variance=6, categorical="direct")
+        DriftConfig(pca_variance=6, categorical="direct", measured_only=None)
+    with pytest.raises(ValueError, match="everything"):
+        DriftConfig(pca_variance=None, categorical="direct", measured_only="everything")

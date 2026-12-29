@@ -53,6 +53,13 @@ def test_start_songs_have_no_time():
     assert PLAYLISTS.played_at.isna().equals(PLAYLISTS.position < 2)
 
 
+def test_songs_with_filled_in_features_are_marked():
+    raw = load_raw()
+    missing = set(raw.loc[raw.energy.isna(), "track_id"])
+    assert (~PLAYLISTS.measured).equals(PLAYLISTS.track_id.isin(missing))
+    assert (~PLAYLISTS.measured).sum() == 249
+
+
 def test_missing_values_become_the_median_of_the_genre():
     genre = PLAYLISTS[PLAYLISTS.first_genre == 2]
     kick_push = genre[genre.track_name == "Kick, Push"]
