@@ -4,7 +4,9 @@ import pytest
 
 from spotify_drift.data import load_playlists
 from spotify_drift.drift import DriftConfig, DriftMetric
+from spotify_drift.evaluation import EvaluationConfig
 from spotify_drift.overlap import genre_combinations, genre_overlap
+from spotify_drift.trends import trend_metrics
 
 PLAYLISTS = load_playlists()
 DRIFT = DriftMetric(DriftConfig.from_yaml()).fit(PLAYLISTS).measure(PLAYLISTS)
@@ -35,3 +37,16 @@ def test_six_components_keep_90_7_percent_of_the_variance():
     metric = DriftMetric(DriftConfig.from_yaml(pca_variance=0.9)).fit(PLAYLISTS)
     assert (metric.n_components, round(metric.explained_variance, 3)) == (6, 0.907)
     assert metric.explained_variance == pytest.approx(0.9067, abs=1e-4)
+
+
+def test_regression_per_genre():
+    metrics = trend_metrics(DRIFT, EvaluationConfig.from_yaml())
+    assert metrics["limit"] == pytest.approx(0.01)
+    tests = [genre["position_test"] for genre in metrics["genres"].values()]
+    assert [round(test["slope"], 4) for test in tests] == [0.0003, -0.0020, -0.0059, -0.0017, -0.0068]
+    assert [round(test["se"], 4) for test in tests] == [0.0019, 0.0036, 0.0020, 0.0038, 0.0019]
+    assert [round(test["p"], 4) for test in tests] == [0.8720, 0.5849, 0.0045, 0.6532, 0.0006]
+    assert [round(test["r2"], 4) for test in tests] == [0.0005, 0.0063, 0.1562, 0.0042, 0.2195]
+    assert [round(test["breusch_pagan"], 4) for test in tests] == [0.7561, 3.9031, 0.0227, 3.2351, 2.3521]
+    assert [round(test["breusch_pagan_p"], 4) for test in tests] == [0.3845, 0.0482, 0.8803, 0.0721, 0.1251]
+    assert [test["result"] for test in tests] == ["no trend", "no trend", "closer", "no trend", "closer"]
