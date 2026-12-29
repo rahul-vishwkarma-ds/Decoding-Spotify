@@ -1,0 +1,25 @@
+# Copied playlists. Read by spotify_drift.data.CleaningConfig.
+#
+# Some participants collected several accounts without deleting the login of the previous one (.cache), so the same
+# listening history was saved for more than one account. One account of each group stays. scripts/prepare_data.py stops
+# if two of the remaining playlists have 10 or more songs with the same time stamp.
+
+remove_accounts:
+  - {user: 48ff0874c22542e48ae7bb2b43f708be_Harsh2, copy_of: 19befa2d20a544b3819a1236cf7536c4_Harsh1}
+  - {user: f131564c8f17444c8e0dd7274c994ddc_Harshh3, copy_of: 19befa2d20a544b3819a1236cf7536c4_Harsh1}
+  - {user: cff6b6a2d3d44bb7be43ac90cc6283b3_Harsh4, copy_of: 19befa2d20a544b3819a1236cf7536c4_Harsh1}
+  - {user: b5890668a00444daad40dd33ab28f9c0_AnirudhParameswaran, copy_of: b3a05964788f4433a57a6113f54418e2_AnirudhParameswaran}
+  - {user: d5d9baabb48d4c09959ab4abef8cb54a_AnirudhParameswaran, copy_of: b3a05964788f4433a57a6113f54418e2_AnirudhParameswaran}
+  - {user: e6a6cc7b1aa84cf28e6b2b3d475bfe40_AnirudhParameswaran, copy_of: b3a05964788f4433a57a6113f54418e2_AnirudhParameswaran}
+  - {user: 24bebb12512f476a8e08b14a1aaa08ea_Hannah, copy_of: e873f35842484d38b61cbd8d81f02f66_Hannah}
+  - {user: af56d3b2b90948fc9306ba75d3304a55_Andy, copy_of: 65cbd7ca2e8f4589bb9edc3d8319f73d_Jay}
+  - {user: b32e896539eb4b25856361076a3d14c1_Daniel, copy_of: d78a185d41ba4097b0601c57ca3dcfd0_Thomas}
+
+# one song of this account is saved under a second condition; its playlist as M, 60 years stays
+remove_playlists:
+  - {user: e08842478de84103a789b03eb2e48b2a_Maike, gender: F, age: 40, first_genre: 3}
+
+# This account is not a copy: it shares one song with e088..._Maike, the last one of its session and the first one of the
+# next. The original analysis removed it, so the main data set does too. For the check data set with 80 accounts:
+#   python scripts/prepare_data.py data/processed/80_accounts --set "remove_as_in_report=[]"
+remove_as_in_report: [3c2742f8ee5b44b2bdeda3778259a80b_Maike]

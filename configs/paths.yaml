@@ -1,5 +1,5 @@
 # Files and folders. Read by spotify_drift.config.Paths. Relative paths are relative to the project root.
 
-raw_data: data/raw/played_out.csv           # the data as the course got it
-playlists: data/processed/playlists.csv     # cleaned by scripts/prepare_data.py
-experiments_dir: experiments                # one folder per plan, one run folder per variant
+raw_data: data/raw/played_out.csv         # the data as the course got it
+playlists: data/processed/79_accounts     # default data set: cleaned, with the accounts of the report
+experiments_dir: experiments              # one folder per plan, one run folder per variant

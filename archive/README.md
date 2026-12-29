@@ -30,7 +30,10 @@ Windows paths.
 6. **Gender and age were varied in the experiment, but never tested.**
 7. **The data quality is described too well.** The order of the songs is not guaranteed, the start songs were added
    afterwards, and two of the ten start songs have no audio features.
-8. **Genre and start songs cannot be separated.** Every genre has only one pair of start songs.
+8. **One of the removed accounts is not a copy.** `3c2742f8ee5b44b2bdeda3778259a80b_Maike` shares one song with the account it
+   was taken for, the last one of its session and the first one of the next. The other copies share 48 to 50 songs. The
+   package keeps the 79 accounts of the report as main data and repeats everything with 80 accounts.
+9. **Genre and start songs cannot be separated.** Every genre has only one pair of start songs.
 
 The report names everynoise.com as the source of the 15 main genres and 5,680 subgenres. The
 [slides](../docs/research-presentation-1.html) name another source and list everynoise.com as the alternative that was not
