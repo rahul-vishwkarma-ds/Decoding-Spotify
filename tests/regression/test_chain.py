@@ -19,7 +19,10 @@ def test_a_plan_gives_the_committed_metrics(name, tmp_path, capsys):
     run_hypothesis.main([str(folder), "--out", str(tmp_path)])
     for label in HypothesisPlan.from_folder(folder).runs:
         repeated, committed = Run(tmp_path / label), Run(folder / label)
-        assert flat(repeated.metrics) == pytest.approx(flat(committed.metrics), rel=1e-6, abs=1e-9)
+        old, new = flat(committed.metrics), flat(repeated.metrics)
+        assert new.keys() == old.keys()
+        for key, value in old.items():
+            assert new[key] == (value if isinstance(value, str) else pytest.approx(value, rel=1e-6, abs=1e-9)), key
         assert list(repeated.evaluation_dir.glob("*.png"))
 
     capsys.readouterr()

@@ -6,7 +6,7 @@ import pytest
 from spotify_drift.data import load_playlists
 from spotify_drift.drift import DriftConfig, DriftMetric
 from spotify_drift.evaluation import EvaluationConfig
-from spotify_drift.plotting import plot_genre_overlap, plot_trends
+from spotify_drift.plotting import p_text, plot_genre_overlap, plot_trends
 from spotify_drift.trends import trend_metrics
 
 PLAYLISTS = load_playlists()
@@ -30,3 +30,8 @@ def test_the_trend_panels_are_named_and_share_their_axes():
     axes = plot_trends(drift, trend_metrics(drift, EvaluationConfig.from_yaml())).axes
     assert axes[2].get_title(loc="left") == "Electronic & Beat-Based\n−0.0059 per song, p = 0.0045"
     assert len({axis.get_ylim() for axis in axes}) == 1
+
+
+def test_p_values_are_never_rounded_to_0_or_1():
+    assert [p_text(p) for p in (0.00001, 0.00449, 0.592, 0.9996)] == [
+        "p < 0.0001", "p = 0.0045", "p = 0.592", "p > 0.999"]

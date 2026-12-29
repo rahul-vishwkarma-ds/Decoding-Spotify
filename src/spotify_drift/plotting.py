@@ -41,8 +41,10 @@ STYLE = {
 
 
 def p_text(p):
-    """Four decimals for small values, where they matter for the limit."""
-    return "p < 0.0001" if p < 0.0001 else f"p = {p:.4f}" if p < 0.02 else f"p = {p:.3f}"
+    """Four decimals for small values, where they matter for the limit; never rounded to 0 or 1."""
+    if p < 0.0001 or p > 0.999:
+        return "p < 0.0001" if p < 0.5 else "p > 0.999"
+    return f"p = {p:.4f}" if p < 0.02 else f"p = {p:.3f}"
 
 
 @plt.rc_context(STYLE)
@@ -221,7 +223,7 @@ def plot_recording_times(pairs):
                      label=label)
     axis.axvline(1, color=GRAY, lw=1, ls="--")
     axis.set_xscale("log")
-    axis.set_xticks([0.01, 0.1, 1, 10], ["15 min or less", "2 hours", "1 day", "10 days"])
+    axis.set_xticks([0.01, 0.1, 1, 10], ["≤ 15 min", "2 hours", "1 day", "10 days"])
     axis.minorticks_off()
     axis.set(xlabel="Time between the two recordings", ylabel="Share of common songs", ylim=(0, 1))
     figure.legend(*axis.get_legend_handles_labels(), loc="outside upper right", ncols=2)
