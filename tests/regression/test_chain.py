@@ -1,5 +1,7 @@
 """Both plans, run again into an empty folder, give the committed metrics."""
 
+import shutil
+
 import pytest
 import run_hypothesis
 
@@ -31,6 +33,11 @@ def test_a_plan_gives_the_committed_metrics(name, tmp_path, capsys):
     assert "nothing to do" in capsys.readouterr().out
 
 
+def run_copy(run, folder):
+    shutil.copytree(run.dir, folder)
+    return Run(folder)
+
+
 def test_results_of_other_settings_or_data_stop_the_plan(tmp_path):
     folder = PROJECT_ROOT / "experiments/01_first_song_effect"
     plan = HypothesisPlan.from_folder(folder)
@@ -40,6 +47,9 @@ def test_results_of_other_settings_or_data_stop_the_plan(tmp_path):
         plan.check_run("r02_six_components", run)
     with pytest.raises(ValueError, match="80_accounts"):
         plan.check_run("r04_80_accounts", run)
+    write_json(run_copy(run, tmp_path / "groups").evaluation_dir / "evaluation_info.json", {"test": "groups"})
+    with pytest.raises(ValueError, match="test.*groups"):
+        plan.check_run("r01_ten_features", Run(tmp_path / "groups"))
     copy = Run(tmp_path)
     (tmp_path / "drift.yaml").write_text((run.dir / "drift.yaml").read_text())
     write_json(tmp_path / "run_info.json", run.info | {"playlists_sha256": "0"})

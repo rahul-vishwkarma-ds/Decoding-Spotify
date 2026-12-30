@@ -24,3 +24,6 @@ build/
 .idea/
 .vscode/
 .DS_Store
+
+# Runs that are repeated with the commands of the README
+/repeat/

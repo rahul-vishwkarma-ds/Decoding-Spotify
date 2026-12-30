@@ -40,6 +40,31 @@ def test_the_analysis_of_variance_finds_the_effect_and_its_size():
     assert set(metrics["differences"]) == {"M - F", "40 - 20", "60 - 20", "60 - 40"}
 
 
+def test_unequal_groups_are_compared_with_the_other_factors_held_constant():
+    """F of gender by hand: how much worse does the model fit without gender? (type II)"""
+    drift = drift_table(0.1)
+    drift = drift[~drift.user.str.fullmatch("1M20.|1M40[01]|2F60.|3F40[12]")]   # genre and gender now related
+    accounts = drift.groupby(["user", "genre", "gender", "age"], as_index=False).drift.mean()
+
+    def misfit(*factors):
+        groups = pd.get_dummies(accounts[list(factors)].astype(str), drop_first=True)
+        design = groups.assign(one=1).to_numpy(float)
+        return np.linalg.lstsq(design, accounts.drift.to_numpy())[1].item(), len(design) - design.shape[1]
+
+    full, df = misfit("genre", "gender", "age")
+    without, _ = misfit("genre", "age")
+    gender = drift_metrics(drift, CONFIG)["factors"]["gender"]
+    assert gender["f"] == pytest.approx((without - full) / (full / df))
+
+
+def test_genres_with_more_common_songs_are_no_effect():
+    # genre 1: high similarity, mostly F, so most of its pairs have the same gender
+    cells = [cell for cell in CELLS if cell[0] == 2 or (cell[0] == 1 and (cell[1] == "F" or cell[3] == 0))]
+    pairs = pair_table(0.0, cells)
+    pairs["similarity"] = pairs.genre.map({1: 0.9, 2: 0.1})
+    assert shared_song_metrics(pairs, CONFIG)["factors"]["gender"]["difference"] == pytest.approx(0)
+
+
 def test_differences_agree_with_the_means_of_a_balanced_table():
     drift = drift_table(0.0)
     means = drift.groupby("age").drift.mean()

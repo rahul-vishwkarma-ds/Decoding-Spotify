@@ -12,9 +12,13 @@ def playlist(user="a", **columns):
                          "measured": True, **values})
 
 
+def config(**settings):
+    return DriftConfig(**{"pca_variance": None, "categorical": "direct", "measured_only": None,
+                          "leave_out": ()} | settings)
+
+
 def drift(playlists, **settings):
-    cfg = DriftConfig(**{"pca_variance": None, "categorical": "direct", "measured_only": None} | settings)
-    return DriftMetric(cfg).fit(playlists).measure(playlists)
+    return DriftMetric(config(**settings)).fit(playlists).measure(playlists)
 
 
 def test_distance_to_the_mean_of_the_start_songs():
@@ -37,7 +41,7 @@ def test_if_the_start_songs_differ_the_smaller_value_counts():
 def test_components_keep_the_wanted_variance():
     songs = pd.concat([playlist(user, energy=[0, 1, i], loudness=[0, 1, i], tempo=[i % 3, 0, 1])
                        for i, user in enumerate("abcdef")])
-    metric = DriftMetric(DriftConfig(pca_variance=0.6, categorical="direct", measured_only=None)).fit(songs)
+    metric = DriftMetric(config(pca_variance=0.6)).fit(songs)
     assert metric.n_components == 1   # energy and loudness are the same, two thirds of the variance
     assert metric.explained_variance == pytest.approx(2 / 3, abs=0.05)
 
@@ -48,6 +52,19 @@ def test_songs_without_measured_features_can_be_left_out():
     assert drift(songs).drift.tolist() == [3, 3]
     assert drift(songs, measured_only="songs").set_index("user").drift.to_dict() == {"a": 3}
     assert drift(songs, measured_only="all").set_index("user").drift.to_dict() == {"a": 4}   # to 0, not to 1
+
+
+def test_features_can_be_left_out():
+    songs = playlist(energy=[0, 2, 4], popularity=[1, 1, 5])
+    assert drift(songs).drift[0] == 5   # sqrt(3^2 + 4^2)
+    assert drift(songs, leave_out=("popularity",)).drift[0] == 3
+
+
+def test_components_ignore_the_features_that_are_left_out():
+    songs = pd.concat([playlist(user, energy=[0, 1, i], tempo=[i % 3, 0, 1])
+                       for i, user in enumerate("abcdef")])
+    metric = DriftMetric(config(pca_variance=0.9, leave_out=("tempo",))).fit(songs)
+    assert (metric.n_components, metric.explained_variance) == (1, pytest.approx(1))   # only energy is left
 
 
 def test_a_playlist_without_a_measured_start_song_is_an_error():
@@ -62,8 +79,10 @@ def test_a_missing_start_song_is_an_error():
 
 def test_unknown_settings_are_errors():
     with pytest.raises(ValueError, match="hamming"):
-        DriftConfig(pca_variance=None, categorical="hamming", measured_only=None)
+        config(categorical="hamming")
     with pytest.raises(ValueError, match="pca_variance"):
-        DriftConfig(pca_variance=6, categorical="direct", measured_only=None)
+        config(pca_variance=6)
     with pytest.raises(ValueError, match="everything"):
-        DriftConfig(pca_variance=None, categorical="direct", measured_only="everything")
+        config(measured_only="everything")
+    with pytest.raises(ValueError, match="populartiy"):
+        config(leave_out=("populartiy",))

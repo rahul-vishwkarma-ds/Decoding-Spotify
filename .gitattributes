@@ -1,0 +1,2 @@
+# The records hold hashes of the data files: git must not change their line ends (Windows).
+*.csv -text

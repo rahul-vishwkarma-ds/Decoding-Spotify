@@ -3,6 +3,8 @@
 # and the other runs are checks: does the answer depend on how drift is measured, or on one account?
 # r05 and r06 were added when the results of r01 to r04 were known, because songs without audio features, which have the
 # median of their genre, lie close to the start songs.
+# r07 and r08 were added after the review of the whole project: popularity says nothing about the sound of a song, and one
+# start song of Roots, Jazz & Classical has an unusually low value.
 statement: Within a playlist, the recommended songs move closer to the two start songs.
 test: position_trend
 data:   # data/processed/<name>, with these changes to configs/cleaning.yaml
@@ -15,3 +17,5 @@ runs:   # changes to configs/drift.yaml
   r04_80_accounts: {data: 80_accounts}
   r05_measured_songs: {drift: {measured_only: songs}}
   r06_measured_start_songs: {drift: {measured_only: all}}
+  r07_without_popularity: {drift: {leave_out: [popularity]}}
+  r08_measured_sound: {drift: {measured_only: songs, leave_out: [popularity]}}

@@ -29,6 +29,9 @@ def position_means(drift):
 
 def account_slopes(drift):
     """Slope of the line through the drifts of each account."""
+    songs = drift.groupby("user")["position"].nunique()
+    if len(few := songs[songs < 2]):
+        raise ValueError(f"accounts with only one recommended song have no slope: {list(few.index)}")
     return drift.groupby("user")[["position", "drift"]].apply(
         lambda songs: stats.linregress(songs["position"], songs["drift"]).slope)
 
@@ -60,10 +63,11 @@ def account_test(slopes, limit, interval_level):
 
 def trend_metrics(drift, cfg):
     """Mean, SD and both tests for every genre; plain numbers, for metrics.json."""
-    genres = sorted(drift["genre"].unique())
-    limit = cfg.limit(len(genres))
+    if missing := sorted(set(GENRES) - set(drift["genre"])):
+        raise ValueError(f"no accounts for {[GENRES[genre] for genre in missing]}; the limit is for all")
+    limit = cfg.limit(len(GENRES))
     metrics = {}
-    for genre in genres:
+    for genre in GENRES:
         songs = drift[drift["genre"] == genre]
         slopes = account_slopes(songs)
         if len(slopes) < 2:

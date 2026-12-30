@@ -476,12 +476,14 @@ def markdown(name, report):
 
 def main():
     for name, collect in REPORTS.items():
-        report, folder, file = collect(), OUT_DIR / name, f"{name}_report"
+        report, folder = collect(), OUT_DIR / name
         folder.mkdir(parents=True, exist_ok=True)
-        (folder / f"{file}.tex").write_text(latex(name, report))
-        (folder / f"{file}.md").write_text(markdown(name, report))
-        if shutil.which("pdflatex") is None:
-            raise SystemExit("pdflatex not found: .tex and .md are written, but no PDF")
+        (folder / f"{name}_report.tex").write_text(latex(name, report))
+        (folder / f"{name}_report.md").write_text(markdown(name, report))
+    if shutil.which("pdflatex") is None:
+        raise SystemExit("pdflatex not found: .tex and .md are written, but no PDF")
+    for name in REPORTS:
+        folder, file = OUT_DIR / name, f"{name}_report"
         done = subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", f"{file}.tex"],
                               cwd=folder, capture_output=True, text=True, errors="replace")
         if done.returncode:

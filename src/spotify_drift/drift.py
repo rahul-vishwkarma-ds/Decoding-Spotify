@@ -7,8 +7,8 @@ Drift: how far is a recommended song from the two start songs of its playlist?
     drift = metric.measure(playlists)   # one row per recommended song
 
 drift = continuous + categorical
-    continuous    Euclidean distance of the ten standardized features (or of their principal components) to
-                  the mean of the two start songs
+    continuous    Euclidean distance of the ten standardized features (nine audio features and popularity), or
+                  of their principal components, to the mean of the two start songs
     categorical   how much key and mode differ from the start songs
 """
 
@@ -37,8 +37,11 @@ class DriftConfig(YamlConfig):
     pca_variance: float | None
     categorical: str
     measured_only: str | None
+    leave_out: tuple[str, ...]
 
     def __post_init__(self):
+        if unknown := sorted(set(self.leave_out) - set(FEATURES)):
+            raise ValueError(f"leave_out: unknown features {unknown}, known: {FEATURES}")
         if self.categorical not in CATEGORICAL_DISTANCES:
             raise ValueError(f"unknown distance {self.categorical!r}, known: {CATEGORICAL_DISTANCES}")
         if self.measured_only not in MEASURED_ONLY:
@@ -52,14 +55,15 @@ class DriftMetric:
 
     def __init__(self, cfg):
         self.cfg = cfg
+        self.features = [name for name in FEATURES if name not in cfg.leave_out]
         self.n_components = None        # None: the features themselves
         self.explained_variance = None
         self._scaler = self._pca = None
 
     def fit(self, playlists):
         if self.cfg.pca_variance is not None:
-            self._scaler = StandardScaler().fit(playlists[list(FEATURES)])
-            self._pca = PCA().fit(self._scaler.transform(playlists[list(FEATURES)]))
+            self._scaler = StandardScaler().fit(playlists[self.features])
+            self._pca = PCA().fit(self._scaler.transform(playlists[self.features]))
             cumulated = np.cumsum(self._pca.explained_variance_ratio_)
             self.n_components = int(np.argmax(cumulated >= self.cfg.pca_variance)) + 1
             self.explained_variance = float(cumulated[self.n_components - 1])
@@ -68,10 +72,10 @@ class DriftMetric:
     def coordinates(self, playlists):
         """The space in which the continuous distance is measured, one row per song."""
         if self.cfg.pca_variance is None:
-            return playlists[list(FEATURES)].to_numpy(float)
+            return playlists[self.features].to_numpy(float)
         if self._pca is None:
             raise RuntimeError("call fit first: the settings ask for principal components")
-        return self._pca.transform(self._scaler.transform(playlists[list(FEATURES)]))[:, :self.n_components]
+        return self._pca.transform(self._scaler.transform(playlists[self.features]))[:, :self.n_components]
 
     def measure(self, playlists):
         """user, genre, gender, age, position, continuous, categorical, drift for every recommended song

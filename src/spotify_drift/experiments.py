@@ -120,6 +120,9 @@ class HypothesisPlan:
             problem = difference(DriftConfig.from_yaml(run.dir / "drift.yaml"),
                                  DriftConfig.from_yaml(**plan.drift))
         if not problem and run.is_evaluated:
+            if (test := read_json(run.evaluation_dir / "evaluation_info.json")["test"]) != self.test:
+                problem = f"its test is {test}, the plan has {self.test}"
+        if not problem and run.is_evaluated:
             problem = difference(EvaluationConfig.from_yaml(run.evaluation_dir / "evaluation.yaml"),
                                  EvaluationConfig.from_yaml())
         if problem:

@@ -23,7 +23,9 @@ def test_the_runs_of_the_first_question():
         "r03_one_hot": ("79_accounts", {"categorical": "one_hot"}),
         "r04_80_accounts": ("80_accounts", {}),
         "r05_measured_songs": ("79_accounts", {"measured_only": "songs"}),
-        "r06_measured_start_songs": ("79_accounts", {"measured_only": "all"})}
+        "r06_measured_start_songs": ("79_accounts", {"measured_only": "all"}),
+        "r07_without_popularity": ("79_accounts", {"leave_out": ["popularity"]}),
+        "r08_measured_sound": ("79_accounts", {"measured_only": "songs", "leave_out": ["popularity"]})}
 
 
 def test_the_runs_of_the_second_question():
@@ -33,7 +35,8 @@ def test_the_runs_of_the_second_question():
         "r01_drift": ("79_accounts", "drift"), "r02_shared_songs": ("79_accounts", "shared_songs"),
         "r03_drift_80_accounts": ("80_accounts", "drift"),
         "r04_shared_songs_80_accounts": ("80_accounts", "shared_songs"),
-        "r05_drift_measured_songs": ("79_accounts", "drift")}
+        "r05_drift_measured_songs": ("79_accounts", "drift"),
+        "r06_drift_without_popularity": ("79_accounts", "drift")}
 
 
 def test_wrong_plans_are_errors(tmp_path):

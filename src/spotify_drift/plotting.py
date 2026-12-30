@@ -139,7 +139,7 @@ def plot_trends(drift, metrics):
 def plot_trend_rows(runs):
     """plot_trends for several runs, {name: (drift, metrics)}, one row per run."""
     genres = next(iter(runs.values()))[1]["genres"]
-    figure, axes = plt.subplots(len(runs), len(genres), figsize=(3 * len(genres), 0.6 + 3 * len(runs)),
+    figure, axes = plt.subplots(len(runs), len(genres), figsize=(3 * len(genres), 1.2 + 2.4 * len(runs)),
                                 sharex=True, sharey=True, squeeze=False, layout="constrained")
     for row, (name, (drift, metrics)) in enumerate(runs.items()):
         means = position_means(drift)
