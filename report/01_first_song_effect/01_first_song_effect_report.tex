@@ -1,0 +1,121 @@
+% Source of 01_first_song_effect_report.pdf, made by scripts/make_report.py: change it there.
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[margin=1.4cm,top=1.1cm,bottom=1.0cm]{geometry}
+\usepackage{xcolor}
+\usepackage{amsmath,booktabs,graphicx,tabularx}
+\definecolor{accent}{HTML}{1F3A7A}   % headings
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.1}
+\newcommand{\head}[1]{\vspace{6pt}{\large\bfseries\color{accent} #1}\par\vspace{-3pt}{\color{accent}\rule{\linewidth}{0.6pt}}\par\vspace{2pt}}
+
+
+\begin{document}
+
+{\LARGE\bfseries\color{accent} Decoding Spotify: The Effect of the First Songs}\par\vspace{2pt}
+{\small Rahul Vishwkarma \textperiodcentered{} Course project with Anirudh Parameswaran and Harsh Yadav, TU Dortmund \textperiodcentered{} 30 December 2026}\par
+
+\head{Question}
+
+{\small When the chosen songs are over, Spotify continues with songs of its own choice. How much do the first songs shape what comes next? In a course experiment, new accounts played two start songs of one genre and then 50 songs that Spotify recommended. The drift of a song is the distance of its audio features to the mean of the two start songs. \textbf{Hypothesis:} within a playlist, the recommended songs move closer to the start songs, so the drift falls with the position. As in the report of the course, a line through the mean drift per position decides, for each genre, with the limit p~$<$~0.01.\par}
+
+\head{Setup}
+
+{\footnotesize
+\begin{minipage}[t]{0.485\linewidth}
+\begin{tabularx}{\linewidth}[t]{@{}>{\raggedright\arraybackslash}p{1.75cm}L@{}}
+\multicolumn{2}{@{}l}{\textbf{\color{accent}Data}} \\
+\midrule
+Accounts & 79 of 89, without copied playlists; 2 genders, 3 ages, 5 genres, 1 to 4 accounts per combination \\
+Songs & 3,899 recommended, 681 different ones \\
+Features & popularity, acousticness, danceability, energy, instrumentalness, liveness, loudness, speechiness, tempo, valence (standardised); key and mode \\
+Missing & 249 rows without audio features; filled in with the median of the genre \\
+Sources & Spotify Web API, ReccoBeats API \\
+Software & statsmodels 0.15.0, Python 3.12.3 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\begin{tabularx}{\linewidth}[t]{@{}>{\raggedright\arraybackslash}p{1.75cm}L@{}}
+\multicolumn{2}{@{}l}{\textbf{\color{accent}Method}} \\
+\midrule
+Drift & Euclidean distance of the ten features to the mean of the start songs, plus the share of key and mode that differ (0, 0.5 or 1) \\
+Test per position & line through the mean drift at the positions 2 to 51, two-sided test of its slope \\
+Test per account & one line per account, t-test of the mean slope; stands next to the first test, because the same accounts are behind all positions \\
+Limit & 0.01: 0.05, divided by five genres (Bonferroni) \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\par}
+
+\head{Results}
+
+\vspace{3pt}{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrrr@{}}
+ & \multicolumn{6}{c}{\textbf{\color{accent}All songs, as in the report}} & \multicolumn{3}{c}{\textbf{\color{accent}Only songs with measured features}} \\
+\cmidrule(lr){2-7}\cmidrule(lr){8-10}
+\textbf{\color{accent}Genre} & \textbf{\color{accent}Accounts} & \textbf{\color{accent}Mean} & \textbf{\color{accent}SD} & \textbf{\color{accent}Slope} & \textbf{\color{accent}p, positions} & \textbf{\color{accent}p, accounts} & \textbf{\color{accent}Slope} & \textbf{\color{accent}p, positions} & \textbf{\color{accent}p, accounts} \\
+\midrule
+Pop \& Mainstream & 14 & 3.345 & 0.750 & +0.0003 & 0.872 & 0.742 & +0.0012 & 0.531 & 0.227 \\
+Urban \& Contemporary & 17 & 3.418 & 1.285 & $-$0.0020 & 0.585 & 0.442 & $-$0.0028 & 0.423 & 0.284 \\
+Electronic \& Beat-Based & 14 & 3.452 & 0.864 & \textbf{$-$0.0059} & \textbf{0.0045} & \textbf{0.0091} & $-$0.0015 & 0.498 & 0.515 \\
+Rock \& Heavy & 16 & 3.195 & 1.035 & $-$0.0017 & 0.653 & 0.471 & $-$0.0005 & 0.887 & 0.700 \\
+Roots, Jazz \& Classical & 18 & 3.785 & 0.805 & \textbf{$-$0.0068} & \textbf{0.0006} & \textbf{0.0008} & \textbf{$-$0.0051} & \textbf{0.0058} & \textbf{0.0081} \\
+\bottomrule
+\end{tabular*}\par}
+
+\vspace{2pt}{\footnotesize Mean and SD of the drift of single songs; slope: change of the drift per song; bold: both tests below the limit.\par}\vspace{3pt}
+
+{\centering\vspace{3pt}\includegraphics[width=1\linewidth]{../figures/trends.png}\par\vspace{1pt}{\footnotesize Mean drift of all accounts at each position. Blue: slope significant in the test per position.}\par}
+
+\head{Findings}
+
+{\small \textbf{\color{accent}Roots, Jazz \& Classical moves closer to its start songs.} The change is small: from the first to the last recommended song, the line falls by 0.33, 0.4 standard deviations of the drift of single songs. The trend stays when only songs with measured features count (p~=~0.0058 and 0.0081).\par\vspace{2pt}
+\textbf{\color{accent}The trend in Electronic \& Beat-Based comes from missing data.} Songs without audio features were filled in with the median of the genre. A median is never extreme, so these songs seem close to the start songs: their mean drift is 2.26, that of measured songs 3.53. They are 3.7\,\% of the songs up to position 26 and 9.3\,\% after it. Without them, the slope falls from $-$0.0059 to $-$0.0015 (p~=~0.498).\par\vspace{2pt}
+\textbf{\color{accent}Pop, Urban and Rock show no trend,} neither with all songs nor with the measured ones.\par}
+
+\newpage
+{\LARGE\bfseries\color{accent} Checks, Shared Songs and Corrections}\par\vspace{2pt}
+{\small Does the answer depend on how the drift is measured?}\par
+
+\head{The same tests with other choices}
+
+\vspace{3pt}{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\textbf{\color{accent}p, positions / p, accounts} & \textbf{\color{accent}Pop} & \textbf{\color{accent}Urban} & \textbf{\color{accent}Electronic} & \textbf{\color{accent}Rock} & \textbf{\color{accent}Roots} \\
+\midrule
+Ten features (main result) & 0.872 / 0.742 & 0.585 / 0.442 & 0.0045 $\downarrow$ / 0.0091 $\downarrow$ & 0.653 / 0.471 & 0.0006 $\downarrow$ / 0.0008 $\downarrow$ \\
+Six principal components & 0.978 / 0.962 & 0.657 / 0.513 & 0.0042 $\downarrow$ / 0.0115 & 0.598 / 0.377 & 0.033 / 0.0101 \\
+Key and mode one-hot & 0.098 / 0.0018 $\uparrow$ & 0.446 / 0.282 & 0.0066 $\downarrow$ / 0.0177 & 0.863 / 0.847 & 0.0005 $\downarrow$ / 0.0004 $\downarrow$ \\
+80 accounts & 0.864 / 0.726 & 0.581 / 0.438 & 0.0040 $\downarrow$ / 0.0102 & 0.655 / 0.473 & 0.0007 $\downarrow$ / 0.0009 $\downarrow$ \\
+Measured songs only & 0.531 / 0.227 & 0.423 / 0.284 & 0.498 / 0.515 & 0.887 / 0.700 & 0.0058 $\downarrow$ / 0.0081 $\downarrow$ \\
+Measured songs and start songs only & 0.531 / 0.227 & 0.531 / 0.388 & 0.498 / 0.515 & 0.887 / 0.700 & $<$~0.0001 $\downarrow$ /~$<$~0.0001 $\downarrow$ \\
+\bottomrule
+\end{tabular*}\par}
+
+\vspace{2pt}{\footnotesize $\downarrow$ closer to the start songs, $\uparrow$ away from them, p~$<$~0.01. The last two rows were added when the results of the others were known. Without the filled-in songs, Electronic has no trend with six components or one-hot coding either (notebook 02).\par}\vspace{3pt}
+
+{\small \textbf{\color{accent}The trend in Roots does not hold everywhere.} With six principal components, which keep 90.7\,\% of the variance, it misses the limit (p~=~0.033 and 0.0101), also without the filled-in songs (notebook 02). In all other rows, both tests find it.\par\vspace{2pt}
+\textbf{\color{accent}The two tests can disagree.} With one-hot coding, the test per account finds that Pop moves away from its start songs (p~=~0.0018), the test per position does not (p~=~0.098). No other definition shows this, so it is not taken as a result.\par}
+
+\head{Songs that appear in several genres}
+
+{\centering\vspace{3pt}\includegraphics[width=0.66\linewidth]{../figures/genre_overlap.png}\par\vspace{1pt}{\footnotesize Every column is a combination of genres; the bar counts the songs that appear in exactly these genres.}\par}
+
+{\small Of 681 songs, 66 (9.7\,\%) appear after start songs of different genres. Pop, Urban, Electronic and Rock share songs in many combinations; Roots, Jazz \& Classical shares none.\par}
+
+\head{What changed since the report of the course}
+
+{\small \textbf{\color{accent}The trend in Electronic is no longer a result;} see page 1. All numbers of the report's table are reproduced; only the p-value in its text, 0.0020, was the standard error of the slope (p~=~0.0045).\par\vspace{2pt}
+\textbf{\color{accent}The drift never used principal components.} The report calls them the basis of the analysis, but the code computes the distance from the ten features. Its formula for key and mode is not the one in the code either. Both variants are now check runs.\par\vspace{2pt}
+\textbf{\color{accent}Fewer songs are shared between genres.} The report says 21.02\,\% of all songs. This is the mean of the five shares per genre; of all songs it is 9.7\,\%.\par\vspace{2pt}
+\textbf{\color{accent}One account was removed by mistake.} It shares one song with the account it was taken for; real copies share 48 to 50. The main result keeps the 79 accounts of the report. With 80, the test per account misses the limit in Electronic (p~=~0.0102); nothing else changes.\par}
+
+\head{Limits}
+
+{\small Every genre has one pair of start songs, so genre and start songs cannot be separated. ``Kick, Push'' (Urban) and the ``Moonlight'' sonata (Roots) have no audio features; one half of the reference is then a typical song of the genre. The order of the songs comes from the times of playing and is not guaranteed. Songs were played for 25 seconds (median), so Spotify learned little about the accounts. Several accounts belong to the same participant.\par}
+
+\end{document}
