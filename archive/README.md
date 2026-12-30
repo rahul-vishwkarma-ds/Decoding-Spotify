@@ -21,22 +21,26 @@ Windows paths.
 1. **The trend in Electronic & Beat-Based comes from missing data.** Songs without audio features have the median of the genre,
    so they seem close to the start songs. In Electronic they are 3.7 % of the first and 9.3 % of the second half of the
    playlists. Without them, the slope is not significant (p = 0.498 instead of 0.0045).
-2. **PCA was not used for the drift.** The report calls the six components the foundation of the drift analysis (sections
+2. **The trend in Roots, Jazz & Classical comes from the popularity of one start song.** Popularity is one of the ten features, but
+   says nothing about the sound. The start song "I've Got You Under My Skin", a remaster of 2024, has a popularity of 7, the
+   recommended songs have a median of 63 and become less popular along the playlist. Without popularity, the slope is not
+   significant (p = 0.654 instead of 0.0006).
+3. **PCA was not used for the drift.** The report calls the six components the foundation of the drift analysis (sections
    6.2 and 7), but the notebook computes the drift from the ten features.
-3. **"21.02 % of all recommended songs appear in playlists originating from multiple genres" is wrong.** It is 66 of 681
+4. **"21.02 % of all recommended songs appear in playlists originating from multiple genres" is wrong.** It is 66 of 681
    songs, 9.7 %. The 21.02 % is the mean of the five shares per genre.
-4. **The p-value for Electronic & Beat-Based is 0.0045**, not 0.0020 (section 6.4). 0.0020 is the standard error of the slope.
+5. **The p-value for Electronic & Beat-Based is 0.0045**, not 0.0020 (section 6.4). 0.0020 is the standard error of the slope.
    Figure 6 has the right value.
-5. **Key and mode are not compared as the formula says.** Equation 9 is for one-hot encoded values (14 bits); the notebook
+6. **Key and mode are not compared as the formula says.** Equation 9 is for one-hot encoded values (14 bits); the notebook
    compares the two values directly.
-6. **The regression uses positions 2 to 51**, not 2 to 49.
-7. **Gender and age were varied in the experiment, but never tested.**
-8. **The data quality is described too well.** The order of the songs is not guaranteed, the start songs were added
+7. **The regression uses positions 2 to 51**, not 2 to 49.
+8. **Gender and age were varied in the experiment, but never tested.**
+9. **The data quality is described too well.** The order of the songs is not guaranteed, the start songs were added
    afterwards, and two of the ten start songs have no audio features.
-9. **One of the removed accounts is not a copy.** `3c2742f8ee5b44b2bdeda3778259a80b_Maike` shares one song with the account it
+10. **One of the removed accounts is not a copy.** `3c2742f8ee5b44b2bdeda3778259a80b_Maike` shares one song with the account it
    was taken for, the last one of its session and the first one of the next. The other copies share 48 to 50 songs. The
    package keeps the 79 accounts of the report as main data and repeats everything with 80 accounts.
-10. **Genre and start songs cannot be separated.** Every genre has only one pair of start songs.
+11. **Genre and start songs cannot be separated.** Every genre has only one pair of start songs.
 
 The report names everynoise.com as the source of the 15 main genres and 5,680 subgenres. The
 [slides](../docs/research-presentation-1.html) name another source and list everynoise.com as the alternative that was not

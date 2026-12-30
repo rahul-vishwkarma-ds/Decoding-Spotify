@@ -15,10 +15,15 @@ import re
 import shutil
 import subprocess
 
+from scipy import stats
+
 from spotify_drift.config import PROJECT_ROOT, Paths
-from spotify_drift.data import INFO_FILE, is_start_song, load_playlists
+from spotify_drift.data import INFO_FILE, is_start_song, load_playlists, load_raw
+from spotify_drift.drift import DriftConfig, DriftMetric
+from spotify_drift.evaluation import EvaluationConfig
 from spotify_drift.experiments import HypothesisPlan, Run, read_json
 from spotify_drift.plotting import p_text
+from spotify_drift.trends import trend_metrics
 
 OUT_DIR = PROJECT_ROOT / "report"
 FIGURES = "../figures"   # from the folder of a report
@@ -78,14 +83,33 @@ def filled_in(run):
             for genre in share.index}
 
 
+def popularity(genre):
+    """Popularity (0 to 100) in a genre: lowest start song, median of the recommended songs, and the line through
+    their means per position."""
+    raw, playlists = load_raw(), load_playlists()
+    songs = raw[raw["user"].isin(playlists["user"]) & (raw["first_genre"] == genre)]
+    start, recommended = songs[is_start_song(songs)], songs[~is_start_song(songs)]
+    means = recommended.groupby("position")["popularity"].mean()
+    line = stats.linregress(means.index, means)
+    first, last = (line.intercept + line.slope * position for position in (means.index.min(), means.index.max()))
+    return {"start": start["popularity"].min(), "median": recommended["popularity"].median(), "first": first, "last": last}
+
+
+def one_hot_sound():
+    """Metrics per genre with the one-hot formula, only measured songs, without popularity."""
+    cfg = DriftConfig.from_yaml(categorical="one_hot", measured_only="songs", leave_out=("popularity",))
+    playlists = load_playlists()
+    return trend_metrics(DriftMetric(cfg).fit(playlists).measure(playlists), EvaluationConfig.from_yaml())["genres"]
+
+
 def data_rows(info, run):
     conditions, versions = info["accounts_per_condition"], run.info["versions"]
     return [
         ("Accounts", f"{info['accounts']} of {info['raw']['accounts']}, without copied playlists; 2 genders, 3 ages, 5 "
                      f"genres, {conditions['min']} to {conditions['max']} accounts per combination"),
-        ("Songs", f"{info['recommended_rows']:,} recommended, {info['songs']} different ones"),
-        ("Features", "popularity, acousticness, danceability, energy, instrumentalness, liveness, loudness, speechiness, "
-                     "tempo, valence (standardised); key and mode"),
+        ("Songs", f"{info['recommended_rows']:,} recommended; {info['songs']} different ones, with the start songs"),
+        ("Features", "nine audio features (acousticness, danceability, energy, instrumentalness, liveness, loudness, "
+                     "speechiness, tempo, valence) and popularity, all standardised; key and mode"),
         ("Missing", f"{info['rows_without_features']} rows without audio features; filled in with the median of the genre"),
         ("Sources", "Spotify Web API, ReccoBeats API"),
         ("Software", f"statsmodels {versions['statsmodels']}, Python {versions['python']}")]
@@ -96,11 +120,12 @@ def data_rows(info, run):
 def first_song_effect():
     runs, info = load("01_first_song_effect")
     genres = {label: run.metrics["genres"] for label, run in runs.items()}
-    main, measured = genres["r01_ten_features"], genres["r05_measured_songs"]
+    main, measured, sound = (genres[label] for label in
+                             ("r01_ten_features", "r05_measured_songs", "r07_without_popularity"))
     limit = runs["r01_ten_features"].metrics["limit"]
     filled, overlap = filled_in(runs["r01_ten_features"]), info["genre_overlap"]
-    components = runs["r02_six_components"].info
-    roots, electronic = main["5"], main["3"]
+    components, listed, pop = runs["r02_six_components"].info, popularity(5), one_hot_sound()["1"]
+    electronic = main["3"]
 
     def p(label, genre, test="position_test"):
         return p_text(genres[label][genre][test]["p"])
@@ -109,10 +134,8 @@ def first_song_effect():
         return f"{p(label, genre)} and {p_cell(genres[label][genre]['account_test']['p'])}"
 
     def test_cells(values):
-        position, account = values["position_test"], values["account_test"]
-        slope = signed(position["slope"], 4)
-        cells = [slope, p_cell(position["p"]), p_cell(account["p"])]
-        return [f"**{cell}**" if position["p"] < limit and account["p"] < limit else cell for cell in cells]
+        p_values = [values[test]["p"] for test in ("position_test", "account_test")]
+        return [f"**{p_cell(value)}**" if value < limit else p_cell(value) for value in p_values]
 
     def check_cell(values):
         cells = []
@@ -123,16 +146,17 @@ def first_song_effect():
 
     checks = {"r01_ten_features": "Ten features (main result)", "r02_six_components": "Six principal components",
               "r03_one_hot": "Key and mode one-hot", "r04_80_accounts": "80 accounts",
-              "r05_measured_songs": "Measured songs only", "r06_measured_start_songs": "Measured songs and start songs only"}
-    fall = roots["position_test"]["fitted_first"] - roots["position_test"]["fitted_last"]
+              "r05_measured_songs": "Measured songs only", "r06_measured_start_songs": "Measured songs and start songs only",
+              "r07_without_popularity": "Without popularity",
+              "r08_measured_sound": "Measured songs only, without popularity"}
     start_songs = "“Kick, Push” (Urban) and the “Moonlight” sonata (Roots)"
     return [
         ("title", "Decoding Spotify: The Effect of the First Songs", AUTHOR),
         ("head", "Question"),
         ("text", "When the chosen songs are over, Spotify continues with songs of its own choice. How much do the first songs "
                  "shape what comes next? In a course experiment, new accounts played two start songs of one genre and then "
-                 "50 songs that Spotify recommended. The drift of a song is the distance of its audio features to the mean "
-                 "of the two start songs. **Hypothesis:** within a playlist, the recommended songs move closer to the start "
+                 "50 songs that Spotify recommended. The drift of a song is the distance of its features to the mean of the "
+                 "two start songs. **Hypothesis:** within a playlist, the recommended songs move closer to the start "
                  "songs, so the drift falls with the position. As in the report of the course, a line through the mean "
                  f"drift per position decides, for each genre, with the limit p < {limit:g}."),
         ("head", "Setup"),
@@ -144,60 +168,67 @@ def first_song_effect():
                                  "the same accounts are behind all positions"),
             ("Limit", f"{limit:g}: 0.05, divided by five genres (Bonferroni)")])),
         ("head", "Results"),
-        ("table", ["Genre", "Accounts", "Mean", "SD", "Slope", "p, positions", "p, accounts", "Slope", "p, positions",
-                   "p, accounts"],
+        ("table", ["Genre", "Accounts", "Mean", "SD", "Slope", "p pos.", "p acc.", "p pos.", "p acc.", "p pos.", "p acc."],
          [[values["name"], str(values["accounts"]), number(values["mean"], 3), number(values["sd"], 3),
-           *test_cells(values), *test_cells(measured[genre])] for genre, values in main.items()],
-         [("", 1), ("All songs, as in the report", 6), ("Only songs with measured features", 3)]),
-        ("note", "Mean and SD of the drift of single songs; slope: change of the drift per song; bold: both tests below the "
-                 "limit."),
-        ("figure", "trends", 1, "Mean drift of all accounts at each position. Blue: slope significant in the test per "
-                                "position."),
+           signed(values["position_test"]["slope"], 4), *test_cells(values), *test_cells(measured[genre]),
+           *test_cells(sound[genre])] for genre, values in main.items()],
+         [("", 1), ("All songs, as in the report", 6), ("Measured songs only", 2), ("Without popularity", 2)]),
+        ("note", "Mean and SD of the drift of single songs; slope: change of the drift per song; p pos. and p acc.: tests per "
+                 "position and per account; bold: below the limit. Measured songs: those with audio features."),
+        ("figure", "trends", 0.7, "Mean drift of all accounts at each position. Blue: slope significant in the test per "
+                                   "position."),
         ("head", "Findings"),
         ("findings", [
-            ("Roots, Jazz & Classical moves closer to its start songs.",
-             f"The change is small: from the first to the last recommended song, the line falls by {fall:.2f}, "
-             f"{fall / roots['sd']:.1f} standard deviations of the drift of single songs. The trend stays when only songs "
-             f"with measured features count ({both('r05_measured_songs', '5')})."),
-            ("The trend in Electronic & Beat-Based comes from missing data.",
+            ("The sound of the recommended songs shows no reliable trend in any genre.",
+             "The report found that the songs move closer to the start songs in Electronic and in Roots. Both trends have "
+             "another cause."),
+            ("Electronic & Beat-Based: missing data.",
              "Songs without audio features were filled in with the median of the genre. A median is never extreme, so "
              f"these songs seem close to the start songs: their mean drift is {filled['3']['filled']:.2f}, that of measured songs "
              f"{filled['3']['measured']:.2f}. They are {100 * filled['3']['first']:.1f} % of the songs up to position {SPLIT} and "
              f"{100 * filled['3']['second']:.1f} % after it. Without them, the slope falls from "
              f"{number(electronic['position_test']['slope'], 4)} to {number(measured['3']['position_test']['slope'], 4)} "
              f"({p('r05_measured_songs', '3')})."),
-            ("Pop, Urban and Rock show no trend,", "neither with all songs nor with the measured ones."),
+            ("Roots, Jazz & Classical: the popularity of one start song.",
+             "Popularity is one of the ten features, but it says nothing about the sound. The start song “I've Got You Under My "
+             f"Skin”, in a remaster of 2024, has a popularity of {listed['start']:.0f}; the recommended songs have a median of "
+             f"{listed['median']:.0f}. They become less popular along the playlist (the line falls from {listed['first']:.0f} to "
+             f"{listed['last']:.0f}), so they come closer to this low value. Without popularity the trend is gone "
+             f"({p('r07_without_popularity', '5')}). Leaving out any other single feature keeps it (notebook 02)."),
         ]),
         ("page", "Checks, Shared Songs and Corrections", "Does the answer depend on how the drift is measured?"),
         ("head", "The same tests with other choices"),
         ("table", ["p, positions / p, accounts", "Pop", "Urban", "Electronic", "Rock", "Roots"],
          [[name, *(check_cell(values) for values in genres[label].values())] for label, name in checks.items()], None),
-        ("note", f"↓ closer to the start songs, ↑ away from them, p < {limit:g}. The last two rows were added when the results of "
-                 "the others were known. Without the filled-in songs, Electronic has no trend with six components or "
-                 "one-hot coding either (notebook 02)."),
+        ("note", f"↓ closer to the start songs, ↑ away from them, p < {limit:g}. The last four rows were added when the results of "
+                 "the others were known. Electronic has no trend without the filled-in songs, and Roots none without "
+                 "popularity, also with principal components or one-hot coding (notebook 02)."),
         ("findings", [
-            ("The trend in Roots does not hold everywhere.",
-             f"With six principal components, which keep {100 * components['explained_variance']:.1f} % of the variance, it misses "
-             f"the limit ({both('r02_six_components', '5')}), also without the filled-in songs (notebook 02). In all other rows, "
-             "both tests find it."),
-            ("The two tests can disagree.",
-             "With one-hot coding, the test per account finds that Pop moves away from its start songs "
-             f"({p('r03_one_hot', '1', 'account_test')}), the test per position does not "
-             f"({p('r03_one_hot', '1')}). No other definition shows this, so it is not taken as a result.")]),
+            ("Principal components.",
+             f"Six components keep {100 * components['explained_variance']:.1f} % of the variance. With them, Roots misses the "
+             f"limit even with popularity ({both('r02_six_components', '5')})."),
+            ("Pop depends on the formula.",
+             "With one-hot coding of key and mode, Pop moves away from its start songs. With all songs only the test per "
+             f"account finds this ({p('r03_one_hot', '1', 'account_test')}); with measured songs and without popularity both tests "
+             f"do ({p_text(pop['position_test']['p'])} and {p_cell(pop['account_test']['p'])}). The other definitions do not show it, "
+             "and it is one of many unplanned checks, so it is not taken as a result."),
+            ("The remaster weighs even more as the only start song.",
+             "“Moonlight” has no audio features. If it is left out, the remaster is the only reference in Roots, and the trend "
+             f"looks stronger ({p('r06_measured_start_songs', '5')}).")]),
         ("head", "Songs that appear in several genres"),
-        ("figure", "genre_overlap", 0.66, "Every column is a combination of genres; the bar counts the songs that appear in "
+        ("figure", "genre_overlap", 0.6, "Every column is a combination of genres; the bar counts the songs that appear in "
                                           "exactly these genres."),
         ("text", f"Of {info['songs']} songs, {overlap['songs_in_several_genres']} ({100 * overlap['share_in_several_genres']:.1f} %) "
                  "appear after start songs of different genres. Pop, Urban, Electronic and Rock share songs in many "
                  "combinations; Roots, Jazz & Classical shares none."),
         ("head", "What changed since the report of the course"),
         ("findings", [
-            ("The trend in Electronic is no longer a result;", "see page 1. All numbers of the report's table are "
-             f"reproduced; only the p-value in its text, 0.0020, was the standard error of the slope "
+            ("The trends in Electronic and Roots are no longer results;", "see page 1. All numbers of the report's table are "
+             "reproduced; only the p-value for Electronic in its text, 0.0020, was the standard error of the slope "
              f"({p('r01_ten_features', '3')})."),
-            ("The drift never used principal components.", "The report calls them the basis of the analysis, but the code "
-             "computes the distance from the ten features. Its formula for key and mode is not the one in the code "
-             "either. Both variants are now check runs."),
+            ("The drift never used principal components.", "The report calls them the basis of the analysis, but its code "
+             "computes the distance from the ten features. The code also compares key and mode directly, while the report "
+             "gives a formula for one-hot coding. Both variants are now check runs."),
             ("Fewer songs are shared between genres.", f"The report says 21.02 % of all songs. This is the mean of the five "
              f"shares per genre; of all songs it is {100 * overlap['share_in_several_genres']:.1f} %."),
             ("One account was removed by mistake.", "It shares one song with the account it was taken for; real copies share "
@@ -205,7 +236,8 @@ def first_song_effect():
              f"the limit in Electronic ({p('r04_80_accounts', '3', 'account_test')}); nothing else changes."),
         ]),
         ("head", "Limits"),
-        ("text", "Every genre has one pair of start songs, so genre and start songs cannot be separated. "
+        ("text", "That no trend is found does not prove that there is none. "
+                 "Every genre has one pair of start songs, so genre and start songs cannot be separated. "
                  f"{start_songs} have no audio features; one half of the reference is then a typical song of the "
                  "genre. The order of the songs comes from the times of playing and is not guaranteed. Songs were "
                  f"played for {info['seconds_between_songs']['median']:.0f} seconds (median), so Spotify learned little about "
@@ -253,7 +285,7 @@ def user_personalization():
                  "In a course experiment, new accounts with a given gender and age played two start songs of one genre and "
                  "then 50 songs that Spotify recommended. **Hypothesis:** gender and age of the account change the "
                  "recommended songs. Two measures: the drift, which is the distance of the songs to the start songs in "
-                 "their audio features, and the share of songs that two playlists have in common. This gives four tests, "
+                 "their features, and the share of songs that two playlists have in common. This gives four tests, "
                  f"each with the limit p < {limit:g} (0.05, divided by four). They were written before they were applied; only "
                  "the mean drift per group was known."),
         ("head", "Setup"),
@@ -276,14 +308,14 @@ def user_personalization():
         ("head", "Findings"),
         ("findings", [
             ("Neither gender nor age changes the drift visibly.",
-             f"The data also limit how large an effect could be: at most {largest_gender:.2f} between the genders and "
-             f"{largest_age:.2f} between two ages, while the mean drift is {mean:.2f}."),
-            ("Accounts of the same gender or age do not get more of the same songs.",
-             f"Two playlists with the same start songs share {100 * shared['similarity']:.0f} % of their songs on average, whoever the "
-             "accounts belong to."),
-            ("The start songs matter.",
-             f"The mean drift differs between the genres (F = {factors['genre']['f']:.0f}, {p_text(factors['genre']['p'])}). Genre and "
-             "start songs cannot be separated, because every genre has one pair of start songs."),
+             f"The 95 % intervals also limit how large an effect could be: at most {largest_gender:.3f} between the genders and "
+             f"{largest_age:.3f} between two ages, while the mean drift is {mean:.2f}."),
+            ("Accounts of the same gender or age do not have more songs in common.",
+             f"Two playlists with the same start songs share {100 * shared['similarity']:.0f} % of their songs on average. "
+             "Accounts of the same age share even fewer; page 2 shows the likely reason."),
+            ("The genres cannot be compared with this measure.",
+             f"Their mean drifts differ (F = {factors['genre']['f']:.0f}, {p_text(factors['genre']['p'])}), but every genre has its own pair "
+             "of start songs as the reference."),
         ]),
         ("page", "Why Accounts of the Same Age Share Fewer Songs", "Not planned: added when the results were known"),
         ("head", "Shared songs"),
@@ -299,18 +331,18 @@ def user_personalization():
         ("findings", [
             ("Accounts of the same age share fewer songs than chance allows.",
              f"The difference is {number(100 * songs['age']['difference'], 1)} points; 95 % of the shuffled labels give "
-             f"{interval(100 * songs['age']['permuted_low'], 100 * songs['age']['permuted_high'], 1)}. The planned test only asked whether "
-             "they share more."),
+             f"{interval(100 * songs['age']['permuted_low'], 100 * songs['age']['permuted_high'], 1)}. A one-sided test, which was not planned, gives "
+             f"{p_text(songs['age']['p_fewer'])}. The planned test asked whether they share more."),
             ("The time of the recording is the likely reason.",
              f"Playlists recorded within a day of each other share {100 * near['similarity']:.0f} % of their songs, others "
-             f"{100 * later['similarity']:.0f} %. Of these {near['pairs']} close pairs, {near['different_age']} have different ages, probably "
-             "because one participant recorded several accounts in a row and gave them different ages. Among the later "
-             f"pairs, the difference is only {number(100 * later['age_difference'], 1)} points. The data cannot tell the "
-             "date and the participant apart."),
+             f"{100 * later['similarity']:.0f} %. Of these {near['pairs']} close pairs, {near['different_age']} have different ages, perhaps "
+             "because participants recorded accounts of different ages in a row. Among the later pairs, the difference is only "
+             f"{number(100 * later['age_difference'], 1)} points. The data cannot tell for sure whether the date or the participant "
+             "makes the playlists similar."),
             ("The checks agree.",
              f"With 80 accounts, one of which was removed by mistake in the course, the drift gives {p_pair('r03_drift_80_accounts')} and "
-             f"the shared songs {p_pair('r04_shared_songs_80_accounts')}. With measured audio features only, the drift gives "
-             f"{p_pair('r05_drift_measured_songs')}."),
+             f"the shared songs {p_pair('r04_shared_songs_80_accounts')}. With measured songs only, the drift gives "
+             f"{p_pair('r05_drift_measured_songs')}; without popularity, {p_pair('r06_drift_without_popularity')}."),
         ]),
         ("head", "What changed since the report of the course"),
         ("text", "The slides asked this question and the experiment varied gender and age, but the report did not test them. This "

@@ -1,12 +1,12 @@
 {
-  "created": "2026-12-30T00:55:06",
+  "created": "2026-12-30T01:17:01",
   "measure": "drift",
   "data_dir": "data/processed/79_accounts",
   "playlists_sha256": "9b3aa6289fbb1048ed099130258c4eb927cbc2080c5d412d29618be9ad40b290",
   "rows": 3685,
   "components": null,
   "explained_variance": null,
-  "git": "a3bb225",
+  "git": "a2d1f71",
   "versions": {
     "python": "3.12.3",
     "numpy": "2.5.5",

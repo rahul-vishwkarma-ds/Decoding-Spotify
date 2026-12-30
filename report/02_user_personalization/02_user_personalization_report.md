@@ -6,15 +6,15 @@ PDF: [02_user_personalization_report.pdf](02_user_personalization_report.pdf). M
 
 ## Question
 
-Does Spotify recommend other songs to a woman of 20 than to a man of 60, if both start with the same songs? In a course experiment, new accounts with a given gender and age played two start songs of one genre and then 50 songs that Spotify recommended. **Hypothesis:** gender and age of the account change the recommended songs. Two measures: the drift, which is the distance of the songs to the start songs in their audio features, and the share of songs that two playlists have in common. This gives four tests, each with the limit p < 0.0125 (0.05, divided by four). They were written before they were applied; only the mean drift per group was known.
+Does Spotify recommend other songs to a woman of 20 than to a man of 60, if both start with the same songs? In a course experiment, new accounts with a given gender and age played two start songs of one genre and then 50 songs that Spotify recommended. **Hypothesis:** gender and age of the account change the recommended songs. Two measures: the drift, which is the distance of the songs to the start songs in their features, and the share of songs that two playlists have in common. This gives four tests, each with the limit p < 0.0125 (0.05, divided by four). They were written before they were applied; only the mean drift per group was known.
 
 ## Setup
 
 | Data |  |
 | --- | --- |
 | Accounts | 79 of 89, without copied playlists; 2 genders, 3 ages, 5 genres, 1 to 4 accounts per combination |
-| Songs | 3,899 recommended, 681 different ones |
-| Features | popularity, acousticness, danceability, energy, instrumentalness, liveness, loudness, speechiness, tempo, valence (standardised); key and mode |
+| Songs | 3,899 recommended; 681 different ones, with the start songs |
+| Features | nine audio features (acousticness, danceability, energy, instrumentalness, liveness, loudness, speechiness, tempo, valence) and popularity, all standardised; key and mode |
 | Missing | 249 rows without audio features; filled in with the median of the genre |
 | Sources | Spotify Web API, ReccoBeats API |
 | Software | statsmodels 0.15.0, Python 3.12.3 |
@@ -43,11 +43,11 @@ Mean drift of every account, relative to the mean of its genre.
 
 ## Findings
 
-**Neither gender nor age changes the drift visibly.** The data also limit how large an effect could be: at most 0.05 between the genders and 0.11 between two ages, while the mean drift is 3.45.
+**Neither gender nor age changes the drift visibly.** The 95 % intervals also limit how large an effect could be: at most 0.055 between the genders and 0.110 between two ages, while the mean drift is 3.45.
 
-**Accounts of the same gender or age do not get more of the same songs.** Two playlists with the same start songs share 40 % of their songs on average, whoever the accounts belong to.
+**Accounts of the same gender or age do not have more songs in common.** Two playlists with the same start songs share 40 % of their songs on average. Accounts of the same age share even fewer; page 2 shows the likely reason.
 
-**The start songs matter.** The mean drift differs between the genres (F = 58, p < 0.0001). Genre and start songs cannot be separated, because every genre has one pair of start songs.
+**The genres cannot be compared with this measure.** Their mean drifts differ (F = 58, p < 0.0001), but every genre has its own pair of start songs as the reference.
 
 # Why Accounts of the Same Age Share Fewer Songs
 
@@ -72,11 +72,11 @@ Shared songs: adjusted for the genre. Difference: pairs of the same group minus 
 
 ## Findings
 
-**Accounts of the same age share fewer songs than chance allows.** The difference is −2.9 points; 95 % of the shuffled labels give −1.9 to 2.3. The planned test only asked whether they share more.
+**Accounts of the same age share fewer songs than chance allows.** The difference is −2.9 points; 95 % of the shuffled labels give −1.9 to 2.3. A one-sided test, which was not planned, gives p = 0.0005. The planned test asked whether they share more.
 
-**The time of the recording is the likely reason.** Playlists recorded within a day of each other share 65 % of their songs, others 37 %. Of these 73 close pairs, 63 have different ages, probably because one participant recorded several accounts in a row and gave them different ages. Among the later pairs, the difference is only −0.5 points. The data cannot tell the date and the participant apart.
+**The time of the recording is the likely reason.** Playlists recorded within a day of each other share 65 % of their songs, others 37 %. Of these 73 close pairs, 63 have different ages, perhaps because participants recorded accounts of different ages in a row. Among the later pairs, the difference is only −0.5 points. The data cannot tell for sure whether the date or the participant makes the playlists similar.
 
-**The checks agree.** With 80 accounts, one of which was removed by mistake in the course, the drift gives gender p = 0.982, age p = 0.347 and the shared songs gender p = 0.635, age p > 0.999. With measured audio features only, the drift gives gender p = 0.898, age p = 0.326.
+**The checks agree.** With 80 accounts, one of which was removed by mistake in the course, the drift gives gender p = 0.982, age p = 0.347 and the shared songs gender p = 0.635, age p > 0.999. With measured songs only, the drift gives gender p = 0.898, age p = 0.326; without popularity, gender p = 0.625, age p = 0.734.
 
 ## What changed since the report of the course
 

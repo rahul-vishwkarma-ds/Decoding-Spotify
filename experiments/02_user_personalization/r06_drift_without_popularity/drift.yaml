@@ -1,0 +1,5 @@
+pca_variance: null
+categorical: direct
+measured_only: null
+leave_out:
+- popularity

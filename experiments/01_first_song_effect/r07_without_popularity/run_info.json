@@ -1,0 +1,18 @@
+{
+  "created": "2026-12-30T01:17:03",
+  "measure": "drift",
+  "data_dir": "data/processed/79_accounts",
+  "playlists_sha256": "9b3aa6289fbb1048ed099130258c4eb927cbc2080c5d412d29618be9ad40b290",
+  "rows": 3899,
+  "components": null,
+  "explained_variance": null,
+  "git": "a2d1f71",
+  "versions": {
+    "python": "3.12.3",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "statsmodels": "0.15.0"
+  }
+}
