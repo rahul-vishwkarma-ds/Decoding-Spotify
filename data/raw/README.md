@@ -5,7 +5,8 @@ winter 2025/26 (Case Studies II, TU Dortmund University); the group that merged 
 [`docs/data_description.pdf`](../../docs/data_description.pdf).
 
 For every account, the two start songs of a genre were played, and then the songs that Spotify recommended. The histories come
-from the Spotify Web API, the audio features from the ReccoBeats API.
+from the Spotify Web API, the audio features from the ReccoBeats API. The whole way from the question to this file:
+[`docs/experiment.md`](../../docs/experiment.md).
 
 | Column | Meaning |
 |---|---|

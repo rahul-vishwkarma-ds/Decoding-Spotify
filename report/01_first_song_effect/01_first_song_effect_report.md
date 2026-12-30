@@ -6,7 +6,7 @@ PDF: [01_first_song_effect_report.pdf](01_first_song_effect_report.pdf). Made by
 
 ## Question
 
-When the chosen songs are over, Spotify continues with songs of its own choice. How much do the first songs shape what comes next? In a course experiment, new accounts played two start songs of one genre and then 50 songs that Spotify recommended. The drift of a song is the distance of its features to the mean of the two start songs. **Hypothesis:** within a playlist, the recommended songs move closer to the start songs, so the drift falls with the position. As in the report of the course, a line through the mean drift per position decides, for each genre, with the limit p < 0.01.
+When the chosen songs are over, Spotify continues with songs of its own choice. How much do the first songs shape what comes next? In a course experiment, new accounts played two start songs of one genre and then 48 to 50 songs that Spotify recommended. The drift of a song is the distance of its features to the mean of the two start songs. **Hypothesis:** within a playlist, the recommended songs move closer to the start songs, so the drift falls with the position. As in the report of the course, a line through the mean drift per position decides, for each genre, with the limit p < 0.01.
 
 ## Setup
 

@@ -5,8 +5,8 @@ Anirudh Parameswaran, Rahul Vishwkarma and Harsh Yadav.
 
 When the chosen songs of a playlist are over, Spotify continues with songs of its own choice. How much do the first songs, and
 the gender and age of the account, shape what comes next? In a course experiment, 25 participants created new Spotify
-accounts with a given gender (F, M) and age (20, 40, 60), played two start songs of one of five genres, and recorded the 50
-songs that Spotify recommended. This project measures the *drift* of every recommended song: the distance of its features to
+accounts with a given gender (F, M) and age (20, 40, 60), played two start songs of one of five genres, and recorded the 48 to
+50 songs that Spotify recommended. This project measures the *drift* of every recommended song: the distance of its features to
 the two start songs. The features are nine audio features, such as energy and tempo, and the popularity of the song.
 
 **In short:** the sound of the recommended songs shows no reliable trend towards the start songs or away from them, and gender
@@ -16,6 +16,21 @@ and age make no visible difference. The report of the course found a trend in tw
 
 *Each point is the mean drift of all accounts at one position. Blue: significant slope, the songs move closer to the start
 songs. Top: all songs, as in the report. Middle: without songs whose audio features are missing. Bottom: without popularity.*
+
+## The experiment
+
+| Step | What was done |
+|---|---|
+| Questions | five candidates compared; the first songs, and gender and age, were kept, because test accounts and an API are enough to study them |
+| Design | 2 genders × 3 ages × 5 genres = 30 conditions, three accounts each |
+| Genres | 15 main genres with 5,680 subgenres, joined to five groups |
+| Start songs | the same two for all accounts of a genre: one new and popular, one old and less popular |
+| Collection | 25 participants, November 2025 to January 2026: listening history from the Spotify Web API (OAuth, Spotipy), audio features from the ReccoBeats API |
+| Result | 89 accounts, 4572 rows; 79 accounts after removing copies |
+
+Two decisions of this phase explain the results below: one start song breaks the rule for popularity, and the time of the
+recording was not kept constant. How the questions became hypotheses, what went wrong in the collection, and what a next experiment
+should change: [`docs/experiment.md`](docs/experiment.md).
 
 ## Results
 
@@ -106,8 +121,7 @@ The full list is in [`archive/README.md`](archive/README.md).
 
 | Step | Choice | Settings |
 |---|---|---|
-| Data | 89 accounts, 4572 rows; songs from the Spotify Web API, audio features from the ReccoBeats API | [`data/raw/README.md`](data/raw/README.md) |
-| Genres | 15 main genres with 5,680 subgenres, joined to five groups | |
+| Data | the merged file of the course, one row per song | [`data/raw/README.md`](data/raw/README.md) |
 | Cleaning | copied playlists removed, ten features standardized, missing values filled in with the median of the genre (key and mode: most frequent value) | `configs/cleaning.yaml` |
 | Drift | Euclidean distance of the ten features to the mean of the two start songs, plus the share of key and mode that differ from them | `configs/drift.yaml` |
 | Question 1 | slope of the drift over the positions, two tests per genre; the one of the report decides | `configs/evaluation.yaml` |
@@ -179,7 +193,7 @@ notebooks/           01 data, 02 results
 tests/               unit tests; regression tests against the original notebooks and the report
 data/                raw/: the file of the course; processed/: cleaned, with 79 and with 80 accounts
 report/              one short report per question; figures/: the figures of this page and the reports
-docs/                class notes, guidelines for reports, slides of the group, description of the data
+docs/                experiment.md: from the question to the data; class notes, guidelines, slides, description of the data
 archive/             the original notebooks, cleaned data and report
 ```
 

@@ -155,7 +155,7 @@ def first_song_effect():
         ("head", "Question"),
         ("text", "When the chosen songs are over, Spotify continues with songs of its own choice. How much do the first songs "
                  "shape what comes next? In a course experiment, new accounts played two start songs of one genre and then "
-                 "50 songs that Spotify recommended. The drift of a song is the distance of its features to the mean of the "
+                 "48 to 50 songs that Spotify recommended. The drift of a song is the distance of its features to the mean of the "
                  "two start songs. **Hypothesis:** within a playlist, the recommended songs move closer to the start "
                  "songs, so the drift falls with the position. As in the report of the course, a line through the mean "
                  f"drift per position decides, for each genre, with the limit p < {limit:g}."),
@@ -283,7 +283,7 @@ def user_personalization():
         ("head", "Question"),
         ("text", "Does Spotify recommend other songs to a woman of 20 than to a man of 60, if both start with the same songs? "
                  "In a course experiment, new accounts with a given gender and age played two start songs of one genre and "
-                 "then 50 songs that Spotify recommended. **Hypothesis:** gender and age of the account change the "
+                 "then 48 to 50 songs that Spotify recommended. **Hypothesis:** gender and age of the account change the "
                  "recommended songs. Two measures: the drift, which is the distance of the songs to the start songs in "
                  "their features, and the share of songs that two playlists have in common. This gives four tests, "
                  f"each with the limit p < {limit:g} (0.05, divided by four). They were written before they were applied; only "

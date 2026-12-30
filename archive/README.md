@@ -41,6 +41,9 @@ Windows paths.
    was taken for, the last one of its session and the first one of the next. The other copies share 48 to 50 songs. The
    package keeps the 79 accounts of the report as main data and repeats everything with 80 accounts.
 11. **Genre and start songs cannot be separated.** Every genre has only one pair of start songs.
+12. **The rule for the start songs is broken in Roots, Jazz & Classical.** Song 1 should be the more popular one (Table 4), but the
+    remaster has a popularity of 7 and the "Moonlight" sonata 70.
+13. **A playlist has 48 to 50 recommended songs**, not always 48 (section 3.1).
 
 The report names everynoise.com as the source of the 15 main genres and 5,680 subgenres. The
 [slides](../docs/research-presentation-1.html) name another source and list everynoise.com as the alternative that was not
